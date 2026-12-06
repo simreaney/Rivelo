@@ -34,6 +34,9 @@ widgets = [                    # the interactive survey wizard (rivelo.notebook_
     "ipympl>=0.9",             # VS Code. 7.6 rather than 8, so installing it never
     "ipyfilechooser>=0.6",     # replaces the widgets a hosted frontend was built for.
 ]
+desktop = [                    # the wizard as a desktop app (rivelo.desktop)
+    "PySide6-Essentials>=6.5",   # QtCore, QtGui, QtWidgets: all it uses
+]
 notebook = [                   # the wizard plus JupyterLab 4 to run it in
     "rivelo[widgets]",
     "ipywidgets>=8",
@@ -44,8 +47,14 @@ notebook = [                   # the wizard plus JupyterLab 4 to run it in
 [project.scripts]
 rivelo = "rivelo.cli:main"
 
+[project.gui-scripts]
+rivelo-desktop = "rivelo.desktop:main"
+
 [tool.setuptools]
-packages = ["rivelo"]
+packages = ["rivelo", "rivelo.desktop"]
+
+[tool.setuptools.package-data]
+"rivelo.desktop" = ["resources/*.png"]
 
 [tool.setuptools.dynamic]
 version = { attr = "rivelo.__version__" }

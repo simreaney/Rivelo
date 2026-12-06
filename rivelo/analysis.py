@@ -27,7 +27,7 @@ import logging
 import math
 import time
 from dataclasses import dataclass, field, replace
-from typing import Optional, Sequence
+from typing import Callable, Optional, Sequence, Union
 
 import numpy as np
 import pandas as pd
@@ -45,6 +45,12 @@ from .stabilise import StabilisationReport, Stabiliser, build_mask
 from .sti import SpaceTimeImage
 from .vectors import VectorEstimate, robust_spread
 from .video import FrameSource
+
+#: ``progress`` as the analysis takes it: True for a progress bar (a widget in a
+#: notebook, text in a terminal), False for none, or a callable given the
+#: frames read so far and the total after each frame -- which a front end with
+#: its own progress bar draws, and which stops the run by raising.
+Progress = Union[bool, Callable[[int, int], None]]
 
 log = logging.getLogger(__name__)
 
@@ -470,7 +476,7 @@ class SurveyResult:
 
 
 # --------------------------------------------------------------------------- #
-def run(cfg: Config, progress: bool = True) -> RiveloResult:
+def run(cfg: Config, progress: Progress = True) -> RiveloResult:
     """Execute a full Rivelo analysis of the cross-section ``cfg`` describes.
 
     A config listing several ``sections`` is analysed with :func:`run_survey`,
@@ -484,7 +490,7 @@ def run(cfg: Config, progress: bool = True) -> RiveloResult:
     return run_survey(cfg, progress).results[0]
 
 
-def run_survey(cfg: Config, progress: bool = True) -> SurveyResult:
+def run_survey(cfg: Config, progress: Progress = True) -> SurveyResult:
     """Analyse every cross-section of ``cfg`` in one pass over the video.
 
     Reading the frames and tracking the camera's motion is most of a run's
@@ -883,7 +889,7 @@ class _Collected:
 
 
 def _collect(
-    cfg: Config, source: FrameSource, geoms: Sequence[SectionGeometry], progress: bool,
+    cfg: Config, source: FrameSource, geoms: Sequence[SectionGeometry], progress: Progress,
     stabilise_cfg: Optional[StabiliseConfig] = None,
     methods: Sequence[str] = ("stiv",),
     plans: Optional[_VectorPlans] = None,
@@ -930,7 +936,8 @@ def _collect(
     reference_bgr = np.zeros((*source.shape, 3), np.uint8)
 
     bar = None
-    if progress:
+    report_frame = progress if callable(progress) else None
+    if progress and report_frame is None:
         try:
             # tqdm.auto: a progress widget in a notebook, a text bar elsewhere.
             from tqdm.auto import tqdm
@@ -958,6 +965,8 @@ def _collect(
             n_rows += 1
             if bar is not None:
                 bar.update(1)
+            if report_frame is not None:
+                report_frame(n_rows, source.n_frames)
     finally:
         if bar is not None:
             bar.close()
@@ -984,7 +993,7 @@ def _collect(
 
 
 def _collect_stis(
-    cfg: Config, source: FrameSource, geoms: Sequence[SectionGeometry], progress: bool,
+    cfg: Config, source: FrameSource, geoms: Sequence[SectionGeometry], progress: Progress,
     stabilise_cfg: Optional[StabiliseConfig] = None,
 ) -> tuple[list[list[SpaceTimeImage]], StabilisationReport, np.ndarray]:
     """The STIs alone, as :func:`_collect` gathers them for STIV."""

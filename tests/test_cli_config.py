@@ -471,7 +471,9 @@ class TestWizard:
 
         from rivelo.video import VideoInfo
 
-        monkeypatch.setattr(nb, "probe", lambda path: VideoInfo(str(path), 0.0, 60, 320, 200, 0.0))
+        from rivelo import wizard_model
+
+        monkeypatch.setattr(wizard_model, "probe", lambda path: VideoInfo(str(path), 0.0, 60, 320, 200, 0.0))
         wz = nb.Wizard()
         wz._load_video(str(clip), is_demo=False, status=W.HTML())
         wz.state.m_per_px = 0.05
