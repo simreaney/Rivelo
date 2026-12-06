@@ -27,11 +27,11 @@ jobs:
       - name: Test
         run: python -m pytest -q
 
-  stivkit:
-    name: StivKit (Swift)
+  rivelokit:
+    name: RiveloKit (Swift)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
       - name: Test
-        working-directory: ios/StivKit
+        working-directory: ios/RiveloKit
         run: swift test

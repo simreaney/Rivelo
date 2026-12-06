@@ -1,7 +1,7 @@
 """Tests for the config schema, the command line and the notebook wizard.
 
 These cover the ways a survey reaches the analysis: a hand-written or
-generated YAML file, ``stiv init`` / ``stiv pick``, and the Jupyter wizard.  The
+generated YAML file, ``rivelo init`` / ``rivelo pick``, and the Jupyter wizard.  The
 common thread is that a mistake should be refused up front with a message that
 says what to fix -- not surface as a traceback, or as a silently wrong number,
 after the whole video has been read.
@@ -22,8 +22,8 @@ import numpy as np
 import pytest
 import yaml
 
-from stiv import cli
-from stiv.config import (
+from rivelo import cli
+from rivelo.config import (
     Config,
     ConfigError,
     SectionConfig,
@@ -32,7 +32,7 @@ from stiv.config import (
     suggest_frame_step,
     survey_dict,
 )
-from stiv.synthetic import SyntheticRiver, make_config, render
+from rivelo.synthetic import SyntheticRiver, make_config, render
 
 
 def tiny_river(**kw) -> SyntheticRiver:
@@ -335,7 +335,7 @@ class TestCli:
         assert "careful" not in out.read_text()
 
     def test_pick_writes_a_path_the_config_can_find(self, clip, tmp_path, monkeypatch):
-        from stiv import picker
+        from rivelo import picker
 
         clicks = iter([[(10.0, 50.0), (10.0, 150.0)], [(300.0, 100.0)], []])
         frames_at = []
@@ -367,7 +367,7 @@ class TestCli:
         assert Config.from_yaml(out).video.path == str(clip.resolve())
 
     def test_pick_refuses_to_overwrite_before_any_clicking(self, clip, tmp_path, monkeypatch):
-        from stiv import picker
+        from rivelo import picker
 
         monkeypatch.setattr(picker, "pick_points", lambda *a, **k: pytest.fail("clicked"))
         out = tmp_path / "survey.yaml"
@@ -379,8 +379,8 @@ class TestCli:
     def test_info_with_an_unknown_frame_rate(self, monkeypatch, capsys, fps, expect_steps):
         """A file with no recorded fps must not get frame_step suggestions,
         which would all collapse to 1; it gets told to set fps_override."""
-        from stiv import video
-        from stiv.video import VideoInfo
+        from rivelo import video
+        from rivelo.video import VideoInfo
 
         monkeypatch.setattr(video, "probe",
                             lambda path: VideoInfo(str(path), fps, 0, 3840, 2160, 0.0))
@@ -391,7 +391,7 @@ class TestCli:
         assert ("fps_override" in out) is not expect_steps
 
     def test_demo_validation_with_no_moving_station(self):
-        """``stiv demo --v-max 0.1``: nothing exceeds 0.15 m/s."""
+        """``rivelo demo --v-max 0.1``: nothing exceeds 0.15 m/s."""
         truth = np.linspace(0.0, 0.1, 9)
         lines, rmse = cli.demo_validation(truth + 0.01, truth)
         assert rmse == pytest.approx(0.01)
@@ -426,7 +426,7 @@ class TestWizard:
     def nb(self):
         pytest.importorskip("ipywidgets")
         pytest.importorskip("ipyfilechooser")
-        from stiv import notebook_ui
+        from rivelo import notebook_ui
 
         return notebook_ui
 
@@ -469,7 +469,7 @@ class TestWizard:
     def test_unknown_frame_rate_must_be_entered(self, nb, clip, monkeypatch):
         import ipywidgets as W
 
-        from stiv.video import VideoInfo
+        from rivelo.video import VideoInfo
 
         monkeypatch.setattr(nb, "probe", lambda path: VideoInfo(str(path), 0.0, 60, 320, 200, 0.0))
         wz = nb.Wizard()
@@ -540,7 +540,7 @@ class TestWizard:
             matplotlib.use("module://ipympl.backend_nbagg")
             import matplotlib.pyplot as plt, ipywidgets as W
             from ipympl.backend_nbagg import _Backend_ipympl
-            from stiv.notebook_ui import Wizard
+            from rivelo.notebook_ui import Wizard
 
             wz = Wizard()
             wz._ensure_interactive_backend = plt.ion   # what %matplotlib widget leaves
@@ -553,8 +553,8 @@ class TestWizard:
         subprocess.run([sys.executable, "-c", code, str(clip)],
                        cwd=Path(__file__).resolve().parents[1], check=True)
 
-    def test_demo_runs_the_same_analysis_as_stiv_demo(self, nb, tmp_path, monkeypatch):
-        from stiv.video import FrameSource
+    def test_demo_runs_the_same_analysis_as_rivelo_demo(self, nb, tmp_path, monkeypatch):
+        from rivelo.video import FrameSource
 
         river = tiny_river()
         monkeypatch.setattr(cli, "make_demo_river", lambda: river)
@@ -579,7 +579,7 @@ class TestWizard:
     def test_drone_preset_fills_the_horizontal_fov(self, nb, clip):
         import ipywidgets as W
 
-        from stiv.cameras import camera
+        from rivelo.cameras import camera
 
         wz = nb.Wizard()
         wz._load_video(str(clip), is_demo=False, status=W.HTML())
@@ -661,7 +661,7 @@ class TestWizard:
         assert wz.state.base_raw is None and wz._out_dir() != str(tmp_path / "results")
 
     def test_reopening_an_unfinished_survey(self, nb, clip, tmp_path):
-        """`stiv init` leaves the scale and section as nulls; the wizard reads
+        """`rivelo init` leaves the scale and section as nulls; the wizard reads
         what is there and stops at the first step that needs input."""
         import ipywidgets as W
 
@@ -709,7 +709,7 @@ class TestWizard:
             import sys, matplotlib
             matplotlib.use("module://ipympl.backend_nbagg")
             import matplotlib.pyplot as plt, ipywidgets as W
-            from stiv.notebook_ui import Wizard
+            from rivelo.notebook_ui import Wizard
 
             def find(w, d):
                 if getattr(w, "description", None) == d:

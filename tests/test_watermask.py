@@ -1,4 +1,4 @@
-"""Tests for the automatic water outline (stiv.watermask).
+"""Tests for the automatic water outline (rivelo.watermask).
 
 The synthetic river is the ground truth: its water is exactly the rows between
 ``bank_top_px`` and ``bank_bottom_px``.
@@ -10,9 +10,9 @@ import cv2
 import numpy as np
 import pytest
 
-from stiv.config import Config, survey_dict
-from stiv.synthetic import SyntheticRiver, render
-from stiv.watermask import detect_water
+from rivelo.config import Config, survey_dict
+from rivelo.synthetic import SyntheticRiver, render
+from rivelo.watermask import detect_water
 
 RIVER = dict(width_px=320, height_px=200, duration_s=3.0, bank_top_px=50, bank_bottom_px=150,
              v_max_ms=0.8, drone_drift_px=20, drone_yaw_deg=1.0)

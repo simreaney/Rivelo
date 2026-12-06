@@ -1,12 +1,12 @@
 # Large local inputs and run outputs
 examples/DJI_0659.MP4
 # Default output folders -- `<video or survey name>_output` from the wizard and
-# `stiv run`, plus `stiv demo` -- wherever they are run from.  A custom
+# `rivelo run`, plus `rivelo demo` -- wherever they are run from.  A custom
 # "Save results to" name is not covered.
 *_output/
-stiv_output*/
-stiv_demo_data/
-stiv_demo/
+rivelo_output*/
+rivelo_demo_data/
+rivelo_demo/
 /results
 /papers
 
@@ -19,7 +19,7 @@ __pycache__/
 .pytest_cache/
 
 # Swift / Xcode per-user and build state
-/ios/StivKit/.build
+/ios/RiveloKit/.build
 /ios/build/
 xcuserdata/
 .swiftpm/xcode/xcuserdata/

@@ -1,7 +1,7 @@
 """Tests for reading which drone recorded a video from the file's metadata.
 
 No newer-DJI clip ships with the repository, so the files here are built box
-by box to the layout :mod:`stiv.videometa` describes: ``moov`` after ``mdat``,
+by box to the layout :mod:`rivelo.videometa` describes: ``moov`` after ``mdat``,
 a megabyte-scale ``udta``, and a ``djmd`` track whose first sample is the
 protobuf header.
 """
@@ -15,8 +15,8 @@ import cv2
 import numpy as np
 import pytest
 
-from stiv.cameras import DJI_CAMERAS, camera, preset_for_name
-from stiv.videometa import ENCODER_TAG, MODEL_TAG, TRACK, _names, identify_camera
+from rivelo.cameras import DJI_CAMERAS, camera, preset_for_name
+from rivelo.videometa import ENCODER_TAG, MODEL_TAG, TRACK, _names, identify_camera
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "DJI_0659.MP4"
 

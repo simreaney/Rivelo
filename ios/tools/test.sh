@@ -2,8 +2,8 @@
 # Run the iPhone app's automated tests.  See ios/TESTING.md for what each
 # layer covers and what it cannot.
 #
-#   ios/tools/test.sh            StivKit on the Mac, then the app in a simulator
-#   ios/tools/test.sh kit        StivKit only: no simulator, ~10 s
+#   ios/tools/test.sh            RiveloKit on the Mac, then the app in a simulator
+#   ios/tools/test.sh kit        RiveloKit only: no simulator, ~10 s
 #   ios/tools/test.sh app        the app tests only, in a simulator, ~1 min
 #   ios/tools/test.sh device     the app tests on a connected iPhone, including
 #                                the ARKit checks the simulator has to skip
@@ -20,8 +20,8 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 mode="${1:-all}"
 
 run_kit() {
-    echo "==> StivKit (swift test, on this Mac)"
-    (cd "$here/StivKit" && swift test)
+    echo "==> RiveloKit (swift test, on this Mac)"
+    (cd "$here/RiveloKit" && swift test)
 }
 
 # The newest iOS runtime's last-listed iPhone, preferring a Pro (the LiDAR
@@ -42,10 +42,10 @@ pick_device() {
 
 run_app() {
     local destination="$1"; shift
-    echo "==> STIV app tests ($destination)"
+    echo "==> Rivelo app tests ($destination)"
     xcodebuild test \
-        -project "$here/StivApp.xcodeproj" \
-        -scheme STIV \
+        -project "$here/RiveloApp.xcodeproj" \
+        -scheme Rivelo \
         -destination "$destination" \
         -quiet \
         "$@"

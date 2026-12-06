@@ -47,15 +47,15 @@ xcrun simctl bootstatus "$sim" -b >/dev/null
 open -b com.apple.iphonesimulator --args -CurrentDeviceUDID "$sim" 2>/dev/null \
     || echo "    (no Simulator app to open; open the device from Xcode to watch it)"
 
-echo "==> Building STIV"
+echo "==> Building Rivelo"
 xcodebuild build \
-    -project "$here/StivApp.xcodeproj" \
-    -scheme STIV \
+    -project "$here/RiveloApp.xcodeproj" \
+    -scheme Rivelo \
     -destination "platform=iOS Simulator,id=$sim" \
     -derivedDataPath "$derived" \
     -quiet
 
-app="$derived/Build/Products/Debug-iphonesimulator/STIV.app"
+app="$derived/Build/Products/Debug-iphonesimulator/Rivelo.app"
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
 
 echo "==> Installing and launching $bundle_id"

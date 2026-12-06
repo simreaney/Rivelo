@@ -7,8 +7,8 @@ import math
 import numpy as np
 import pytest
 
-from stiv.config import Config, ConfigError
-from stiv.geometry import (
+from rivelo.config import Config, ConfigError
+from rivelo.geometry import (
     HomographyRectifier,
     ScaleRectifier,
     build_section,

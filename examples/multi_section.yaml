@@ -1,5 +1,5 @@
 # -------------------------------------------------------------------------- #
-# STIV survey: several cross-sections of one drone hover
+# Rivelo survey: several cross-sections of one drone hover
 #
 # The footage and scale of nadir_drone.yaml, measured at three places at once.
 # The cross-sections are listed under `sections` and analysed together in one
@@ -13,8 +13,8 @@
 # `flow`, the depths from `discharge`.  Depths given to a section turn its
 # discharge on; the others report surface velocity only.
 #
-#   stiv run examples/multi_section.yaml
-#   stiv pick flight.mp4 --sections 3 -o survey.yaml   # click your own
+#   rivelo run examples/multi_section.yaml
+#   rivelo pick flight.mp4 --sections 3 -o survey.yaml   # click your own
 # -------------------------------------------------------------------------- #
 
 video:

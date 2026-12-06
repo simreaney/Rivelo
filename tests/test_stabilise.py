@@ -12,9 +12,9 @@ import cv2
 import numpy as np
 import pytest
 
-from stiv import stabilise as stabilise_mod
-from stiv.config import StabiliseConfig
-from stiv.stabilise import Stabiliser, _fit_transform, _to_u8, _u8_scaling
+from rivelo import stabilise as stabilise_mod
+from rivelo.config import StabiliseConfig
+from rivelo.stabilise import Stabiliser, _fit_transform, _to_u8, _u8_scaling
 
 
 def _texture(low_contrast: bool = False) -> np.ndarray:

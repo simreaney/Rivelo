@@ -1,4 +1,4 @@
-# Putting STIV on a test iPhone
+# Putting Rivelo on a test iPhone
 
 There are three routes. Most people want the first.
 
@@ -39,14 +39,14 @@ cost you a site visit.
 2. **Open the project.**
 
    ```bash
-   open ios/StivApp.xcodeproj
+   open ios/RiveloApp.xcodeproj
    ```
 
-3. **Choose who signs the app.** In the left sidebar, click the blue *StivApp*
-   project. Under *Targets*, select **STIV** and open *Signing & Capabilities*.
+3. **Choose who signs the app.** In the left sidebar, click the blue *RiveloApp*
+   project. Under *Targets*, select **Rivelo** and open *Signing & Capabilities*.
    Leave *Automatically manage signing* ticked and choose your *Team*. A free
    Apple ID appears as "Your Name (Personal Team)". If you will run the
-   on-device tests, do the same for **StivAppTests**.
+   on-device tests, do the same for **RiveloAppTests**.
 
    If Xcode then says the bundle identifier is not available, someone else has
    already registered `org.stiv.app`. Change *Bundle Identifier* to something
@@ -104,7 +104,7 @@ same network.
 ⌘R builds the **Debug** configuration, which turns off the compiler's
 optimisation. For this app that is a large cost.
 
-- **Speed.** The analysis runs about 85× slower in Debug. On StivKit's
+- **Speed.** The analysis runs about 85× slower in Debug. On RiveloKit's
   parabolic-profile test it takes 1.4 s against 0.016 s. On a full 30-station
   recording, that is tens of seconds of waiting on the riverbank against well
   under one.
@@ -121,7 +121,7 @@ To build Release from Xcode:
    **Release**.
 3. Press ⌘R.
 
-This edits the shared scheme file `STIV.xcscheme`. Set it back before
+This edits the shared scheme file `Rivelo.xcscheme`. Set it back before
 committing, or use the command line below, which leaves the scheme alone.
 
 ## Repeat installs from the command line
@@ -135,19 +135,19 @@ xcrun xctrace list devices      # the phone's UDID is the last thing in brackets
 UDID=00008130-001234567890ABCD  # yours
 TEAM=ABCDE12345                 # yours; see below
 
-xcodebuild build -project ios/StivApp.xcodeproj -scheme STIV \
+xcodebuild build -project ios/RiveloApp.xcodeproj -scheme Rivelo \
   -configuration Release -destination "platform=iOS,id=$UDID" \
   -derivedDataPath ios/build -allowProvisioningUpdates DEVELOPMENT_TEAM=$TEAM
 
 xcrun devicectl device install app --device $UDID \
-  ios/build/Build/Products/Release-iphoneos/STIV.app
+  ios/build/Build/Products/Release-iphoneos/Rivelo.app
 xcrun devicectl device process launch --device $UDID org.stiv.app
 ```
 
 The team ID is the value Xcode wrote in step 3:
 
 ```bash
-grep -m1 DEVELOPMENT_TEAM ios/StivApp.xcodeproj/project.pbxproj
+grep -m1 DEVELOPMENT_TEAM ios/RiveloApp.xcodeproj/project.pbxproj
 ```
 
 If you changed the bundle identifier in step 3, use the new one in the last
@@ -162,7 +162,7 @@ membership, or a role on an institution's team that can upload builds.
 **Before the first upload, the project needs two things it does not have yet:**
 
 - **An app icon.** App Store Connect rejects any build without a 1024 × 1024
-  icon, and `StivApp/` has no asset catalog yet.
+  icon, and `RiveloApp/` has no asset catalog yet.
 - **An encryption answer.** Add `ITSAppUsesNonExemptEncryption` to
   `Info.plist`, or App Store Connect will ask on every upload. The app makes no
   network connections, so the answer is normally `NO`, but the declaration is
@@ -170,7 +170,7 @@ membership, or a role on an institution's team that can upload builds.
 
 Then, for each build:
 
-1. Increase *Build* (`CURRENT_PROJECT_VERSION`) under the STIV target's
+1. Increase *Build* (`CURRENT_PROJECT_VERSION`) under the Rivelo target's
    *General* tab. Every upload needs a higher build number than the last.
 2. Set the run destination to *Any iOS Device (arm64)*, then choose *Product →
    Archive*.
@@ -206,7 +206,7 @@ TestFlight builds expire after 90 days.
   LiDAR and world tracking together are hard work, and a hot phone delivers
   fewer frames.
 - **Know where the results go.** Every result is saved on the phone as soon as
-  it appears, one folder per recording, in *Files → On My iPhone → STIV*; a
+  it appears, one folder per recording, in *Files → On My iPhone → Rivelo*; a
   retune overwrites that recording's files. They go if the app is deleted, so
   copy them off at the end of the day: the share button (□↑) on the Results
   screen AirDrops or emails the same files.
@@ -218,13 +218,13 @@ TestFlight builds expire after 90 days.
 | what you see | what to do |
 |---|---|
 | "…is in a future Xcode project file format" | Install Xcode 16 or later. Failing that, use the XcodeGen fallback in [README.md](README.md). |
-| "Signing for 'STIV' requires a development team" | Choose a team (step 3). |
+| "Signing for 'Rivelo' requires a development team" | Choose a team (step 3). |
 | "Failed to register bundle identifier", or "No profiles for 'org.stiv.app'" | Change the bundle identifier (step 3). |
 | The phone is missing from Xcode's destination menu | Unlock it, check you tapped *Trust*, and turn on Developer Mode (step 4). |
 | "iOS … is not supported by this version of Xcode" | The phone's iOS is newer than your Xcode. Update Xcode. |
 | *Untrusted Developer* on launch | Trust your Apple ID on the phone (step 7). |
-| "Could not launch 'STIV'" mentioning a lock | Unlock the phone and run again. |
+| "Could not launch 'Rivelo'" mentioning a lock | Unlock the phone and run again. |
 | The app stopped opening after about a week | The free Apple ID install expired. Run from Xcode again. |
-| A black camera view, or nothing happens after *Start* | You declined camera access. Turn it on in *Settings → STIV → Camera*. |
+| A black camera view, or nothing happens after *Start* | You declined camera access. Turn it on in *Settings → Rivelo → Camera*. |
 | The welcome screen says there is no LiDAR | Not a Pro iPhone. Enter the camera height by hand instead. |
 | Recordings end early | Turn Auto-Lock off (see [Before a field day](#before-a-field-day)). |

@@ -17,18 +17,18 @@ import pytest
 import yaml
 from scipy.ndimage import gaussian_filter
 
-from stiv import Config, cli, orientation
-from stiv.analysis import ADVISORY_FLAGS, FAILURE_FLAGS, run, run_survey
-from stiv.config import (
+from rivelo import Config, cli, orientation
+from rivelo.analysis import ADVISORY_FLAGS, FAILURE_FLAGS, run, run_survey
+from rivelo.config import (
     ConfigError, LspivConfig, PtvConfig, StiConfig, VelocimetryConfig, survey_dict,
 )
-from stiv.geometry import StationBox
-from stiv.lspiv import PatchCollector, PatchLayout, estimate as lspiv_estimate
-from stiv.ptv import TrackCollector, TrackSet, _at_centre, estimate as ptv_estimate
-from stiv.report import write_outputs
-from stiv.sti import preprocess
-from stiv.synthetic import SyntheticRiver, make_config, render
-from stiv.vectors import subpixel_peak
+from rivelo.geometry import StationBox
+from rivelo.lspiv import PatchCollector, PatchLayout, estimate as lspiv_estimate
+from rivelo.ptv import TrackCollector, TrackSet, _at_centre, estimate as ptv_estimate
+from rivelo.report import write_outputs
+from rivelo.sti import preprocess
+from rivelo.synthetic import SyntheticRiver, make_config, render
+from rivelo.vectors import subpixel_peak
 
 # --------------------------------------------------------------------------- #
 # configuration
@@ -237,7 +237,7 @@ class TestPtv:
         assert _at_centre(values[:5], offset[:5], 0.5) == pytest.approx(np.median(values[:5]))
 
     def test_tracks_a_translated_texture(self):
-        from stiv.geometry import ScaleRectifier
+        from rivelo.geometry import ScaleRectifier
 
         tex = (np.clip(0.5 + 0.2 * _texture(2.0, 3), 0, 1) * 255).astype(np.float32)
         rect = ScaleRectifier(1.0)
@@ -326,7 +326,7 @@ class TestEndToEnd:
         assert "LS-PIV" in r.summary() and "compared with" in r.summary()
 
     def test_stiv_alone_writes_the_columns_it_always_has(self, river_clip):
-        r = _run(river_clip, "stiv-alone")
+        r = _run(river_clip, "rivelo-alone")
         assert list(r.to_frame().columns) == [
             "index", "station_m", "x_world_m", "y_world_m", "u_px", "v_px", "phi_deg",
             "tan_phi", "velocity_ms", "velocity_raw_ms", "velocity_std_ms", "coherency",
@@ -428,7 +428,7 @@ class TestWizard:
     def nb(self):
         pytest.importorskip("ipywidgets")
         pytest.importorskip("ipyfilechooser")
-        from stiv import notebook_ui
+        from rivelo import notebook_ui
 
         return notebook_ui
 

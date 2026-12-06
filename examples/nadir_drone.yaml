@@ -1,5 +1,5 @@
 # -------------------------------------------------------------------------- #
-# STIV survey: nadir (straight-down) drone hover over a small river
+# Rivelo survey: nadir (straight-down) drone hover over a small river
 #
 # The usual UAV gauging geometry.  With the camera pointing straight down a
 # single ground sample distance describes the whole frame, so no ground control
@@ -9,9 +9,9 @@
 # lens: a ground sample distance of 1.41 cm/pixel, so the 1279-pixel section
 # below is 18.0 m from waterline to waterline -- the span of the depth survey
 # in bathymetry_example.csv.  The derived scale depends on the frame width, so
-# check `stiv info` before reusing these numbers on other footage.
+# check `rivelo info` before reusing these numbers on other footage.
 #
-#   stiv run examples/nadir_drone.yaml
+#   rivelo run examples/nadir_drone.yaml
 # -------------------------------------------------------------------------- #
 
 video:
@@ -28,13 +28,13 @@ rectify:
   altitude_m: 30.0          # height above the WATER SURFACE, not above take-off
   # HORIZONTAL field of view. DJI spec sheets quote the DIAGONAL one (e.g.
   # 84 deg for a 24 mm-equivalent lens), which is ~71.5 deg horizontally on
-  # a 4:3 sensor. Presets for common DJI drones: stiv.cameras.DJI_CAMERAS.
+  # a 4:3 sensor. Presets for common DJI drones: rivelo.cameras.DJI_CAMERAS.
   hfov_deg: 71.5
   # sensor_width_mm: 6.3    # alternative to hfov_deg
   # focal_length_mm: 4.5
 
 section:
-  # Two ends of the cross-section, in image pixels. `stiv pick` writes these
+  # Two ends of the cross-section, in image pixels. `rivelo pick` writes these
   # for you by letting you click them on a frame.
   start_px: [330, 880]      # left waterline looking downstream; distance 0 m
   end_px:   [1608, 830]     # right waterline, 18.0 m across

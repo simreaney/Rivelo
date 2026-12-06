@@ -1,6 +1,6 @@
-# STIV — Space-Time Image Velocimetry for river flow from drone video
+# Rivelo — river surface velocity and discharge from drone video
 
-A Python implementation of
+Rivelo implements space-time image velocimetry (STIV) as described in
 
 > Fujita, I., Watanabe, H. & Tsubaki, R. (2007). *Development of a non-intrusive
 > and efficient flow monitoring technique: The space-time image velocimetry
@@ -16,8 +16,8 @@ returns the streamwise surface velocity at every station across that section —
 and, with a bed profile, the discharge.
 
 ```
-stiv pick flight.mp4 -o survey.yaml     # click the cross-section on a frame
-stiv run survey.yaml                    # analyse, plot, tabulate
+rivelo pick flight.mp4 -o survey.yaml     # click the cross-section on a frame
+rivelo run survey.yaml                    # analyse, plot, tabulate
 ```
 
 ---
@@ -72,7 +72,7 @@ pip install -e .            # or: pip install -e '.[test,gui]'
 ```
 
 Needs Python ≥ 3.10, numpy, scipy, opencv-python-headless, matplotlib, pandas,
-PyYAML, tqdm. The `gui` extra is only for the interactive `stiv pick`.
+PyYAML, tqdm. The `gui` extra is only for the interactive `rivelo pick`.
 
 OpenCV is the *headless* build: nothing here opens an OpenCV window (the point
 picker is a matplotlib window), and the headless wheel avoids clashing with
@@ -82,28 +82,28 @@ same `cv2` module and overwrite each other.
 
 ## Interactive notebook UI
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/simreaney/STIV/blob/main/notebooks/STIV_Interactive.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/simreaney/STIV/blob/main/notebooks/Rivelo_Interactive.ipynb)
 
 For a guided, click-through alternative to the command line -- aimed at
 students setting up their first survey -- there is a step-by-step Jupyter
-wizard in [`notebooks/STIV_Interactive.ipynb`](notebooks/STIV_Interactive.ipynb).
+wizard in [`notebooks/Rivelo_Interactive.ipynb`](notebooks/Rivelo_Interactive.ipynb).
 It wraps the exact same pipeline as the CLI, one decision per screen, with a
 side panel that keeps every choice in view.
 
 The notebook installs what it needs itself: its first cell runs
 
 ```bash
-pip install "stiv[widgets] @ git+https://github.com/simreaney/STIV.git"
+pip install "rivelo[widgets] @ git+https://github.com/simreaney/STIV.git"
 ```
 
-if STIV is not installed yet, so it can be opened straight from GitHub --
+if Rivelo is not installed yet, so it can be opened straight from GitHub --
 in Google Colab with the badge above (the cell also connects Google Drive,
 the easiest place for large videos and for the results), or downloaded and
 opened in JupyterLab or VS Code. From a clone of the repository:
 
 ```bash
 pip install -e '.[notebook]'
-jupyter lab notebooks/STIV_Interactive.ipynb
+jupyter lab notebooks/Rivelo_Interactive.ipynb
 ```
 
 1. **Video** -- browse to a file or upload one, generate a synthetic demo
@@ -146,8 +146,8 @@ jupyter lab notebooks/STIV_Interactive.ipynb
 view -- 84° for a 24 mm-equivalent lens -- but `hfov_deg` is the *horizontal*
 one, about 71.5° for that lens on a 4:3 sensor. Using the quoted figure as the
 horizontal one makes every velocity about 25% too high. The drone list (in
-`stiv.cameras`) does the conversion; for another camera, convert with
-`stiv.cameras.hfov_from_diagonal`.
+`rivelo.cameras`) does the conversion; for another camera, convert with
+`rivelo.cameras.hfov_from_diagonal`.
 
 It covers the common nadir-drone case; oblique views with ground control
 points, and scripting a batch of surveys, still want the CLI below.
@@ -155,7 +155,7 @@ points, and scripting a batch of surveys, still want the CLI below.
 ## Check it works
 
 ```bash
-stiv demo
+rivelo demo
 ```
 
 renders a synthetic river with a known parabolic velocity profile — including
@@ -184,14 +184,14 @@ how many stations that was.
 ### 1. Look at the video
 
 ```bash
-stiv info flight.mp4 --camera mini-4-pro --altitude-m 60
+rivelo info flight.mp4 --camera mini-4-pro --altitude-m 60
 ```
 
 Reports resolution and frame rate, converts the flight geometry into a ground
 sample distance, and suggests a `frame_step` for the velocity you expect.
 
 `--camera` takes a DJI drone and fills in its *horizontal* field of view;
-`stiv cameras` lists the ones it knows (Mini 2 to Mini 5 Pro, Air 2S/3/3S,
+`rivelo cameras` lists the ones it knows (Mini 2 to Mini 5 Pro, Air 2S/3/3S,
 Mavic Pro, Mavic 2 Pro, Mavic 3, Phantom 4 Pro). For any other camera give
 `--hfov-deg` -- the horizontal field of view, not the diagonal one most spec
 sheets quote (see [About the field of view](#interactive-notebook-ui)).
@@ -202,12 +202,12 @@ software usually strips it. The output says which drone was found and where;
 a `--camera` that disagrees with the file is warned about.
 
 If the drone saved its flight log beside the video (`.SRT`, same name --
-"video captions" in the DJI app), `stiv info` reports the height it recorded.
+"video captions" in the DJI app), `rivelo info` reports the height it recorded.
 That is the height above the **take-off point**, not above the water, so it is
 used only when you say how far the take-off point was above the water surface:
 
 ```bash
-stiv info flight.mp4 --camera mini-4-pro --takeoff-height 1.5
+rivelo info flight.mp4 --camera mini-4-pro --takeoff-height 1.5
 ```
 
 (`0` if you took off at water level.) When the log shows the camera was
@@ -218,13 +218,13 @@ presets (all the others are 24 mm or longer), so a log reading about 22 mm
 suggests `--camera air-2s`, and a `--camera` whose lens is longer than the log
 shows is warned about.
 `--altitude-m` and `--takeoff-height` are alternatives, as are `--camera` and
-`--hfov-deg`; `stiv init` and `stiv pick` take the same options, and write the
+`--hfov-deg`; `rivelo init` and `rivelo pick` take the same options, and write the
 scale into the survey, with a comment saying where each number came from.
 
 ### 2. Define the survey
 
 ```bash
-stiv pick flight.mp4 -o survey.yaml
+rivelo pick flight.mp4 -o survey.yaml
 ```
 
 Opens a frame and asks you to click: the two ends of the cross-section, and a
@@ -240,8 +240,8 @@ measured from the first analysed frame.
 
 Unless the scale options above are given, the config it writes leaves the
 scale as `m_per_px: null` (with `--gcps`, the world coordinates of the control
-points as `null`s), and `stiv run` refuses the file until you fill it in --
-there is no safe default for a number every velocity is proportional to. `stiv init flight.mp4` writes the same skeleton
+points as `null`s), and `rivelo run` refuses the file until you fill it in --
+there is no safe default for a number every velocity is proportional to. `rivelo init flight.mp4` writes the same skeleton
 with the section ends also `null`, for filling in by hand, or start from
 [`examples/nadir_drone.yaml`](examples/nadir_drone.yaml). Neither command
 overwrites an existing file unless given `--force`. The video path is written
@@ -253,7 +253,7 @@ because that is what relative paths in a config are resolved against.
 One clip can be measured at several places at once:
 
 ```bash
-stiv pick flight.mp4 --sections 3 -o survey.yaml
+rivelo pick flight.mp4 --sections 3 -o survey.yaml
 ```
 
 asks for each cross-section in turn (each window shows those already clicked),
@@ -274,9 +274,9 @@ An entry needs only its ends; whatever else it leaves out -- `n_stations`,
 section can have its own `downstream_px` where no one point is downstream of
 them all, and its own `bathymetry_csv` (or `depths_m`, `water_level_m`), which
 turns its discharge on. [`examples/multi_section.yaml`](examples/multi_section.yaml)
-has three; `stiv init --sections 3` writes the skeleton with the ends as `null`.
+has three; `rivelo init --sections 3` writes the skeleton with the ends as `null`.
 
-`stiv run` analyses them together, in **one pass over the video**: the frames
+`rivelo run` analyses them together, in **one pass over the video**: the frames
 are read and the drone's drift tracked once, and every section's search lines
 are sampled from each frame. Each section is then analysed as it would be on
 its own, with its own flow direction, quality control and discharge. The one
@@ -288,8 +288,8 @@ mm/s, and with `stabilise.enabled: false` they are identical.
 ### 3. Run
 
 ```bash
-stiv run survey.yaml
-stiv run survey.yaml --pdf     # ...and report.pdf as well
+rivelo run survey.yaml
+rivelo run survey.yaml --pdf     # ...and report.pdf as well
 ```
 
 Outputs, in `output.out_dir`:
@@ -322,7 +322,7 @@ and `velocity_map.png` with every section on one frame (one arrow scale for
 all, so arrows compare between sections), and a single `report.pdf` covering
 them all.
 
-Each run lists the files it wrote in `.stiv_outputs.json`, and a re-run into
+Each run lists the files it wrote in `.rivelo_outputs.json`, and a re-run into
 the same folder first removes exactly those, so a run with fewer stations, or
 without discharge, leaves nothing stale behind. Nothing else is ever deleted: a
 folder with no such list -- a survey folder holding its own `overview.png`, say
@@ -355,7 +355,7 @@ Camera motion is the dominant error source in UAV gauging: at 2 cm/px and 30 fps
 a drift of one pixel per frame is a spurious **0.6 m/s** on every station.
 Stabilisation is on by default. Supply `stabilise.water_mask_px` — without it the
 tracker may lock onto the moving water surface, and the run report will warn you
-when fewer than half the tracked features agree with the fitted motion. `stiv
+when fewer than half the tracked features agree with the fitted motion. `rivelo
 pick` and the notebook wizard outline the water for you; in a survey written by
 hand, `water_mask_px: auto` does the same when the run starts. Nobody checks
 that outline, so it is used only when the detection is clear-cut; otherwise the
@@ -461,8 +461,8 @@ velocimetry:
   compare: [lspiv, ptv]   # also run these, and report them alongside
 ```
 
-or `stiv run survey.yaml --method lspiv --compare stiv`. `--compare` works on
-`stiv init`, `stiv pick` and `stiv demo` too; `stiv demo --compare lspiv,ptv`
+or `rivelo run survey.yaml --method lspiv --compare stiv`. `--compare` works on
+`rivelo init`, `rivelo pick` and `rivelo demo` too; `rivelo demo --compare lspiv,ptv`
 holds every method to the synthetic river's known profile.
 
 | Method | What it measures | Works best on | Struggles with |
@@ -485,7 +485,7 @@ give each method's clean stations, mean and maximum velocity and discharge; and
 the velocity profile draws them all. Methods that disagree on which way the
 water flows are warned about.
 
-On the synthetic river of `stiv demo` (10 s, drifting drone, 21 stations,
+On the synthetic river of `rivelo demo` (10 s, drifting drone, 21 stations,
 1.2 m/s at the centre) the RMS errors against the known profile are 0.004 m/s
 for STIV, 0.011 for FFT-STIV, 0.019 for LS-PIV and 0.022 for particle
 tracking. Most of LS-PIV's and the tracker's error is at the stations beside
@@ -586,12 +586,12 @@ metres, which is enough to range the *waterline* -- at water level by definition
 -- and gravity carries that scale out to a far bank no depth sensor could reach.
 Camera motion is handled by anchoring the search-line samples as world points
 and reprojecting them through each frame's 6-DoF pose, which replaces
-[`stiv/stabilise.py`](stiv/stabilise.py) entirely.
+[`rivelo/stabilise.py`](rivelo/stabilise.py) entirely.
 
 Far-field scale is extrapolated, so its error budget is derived, reported per
 station and flagged; the dominant term goes as range / camera height, which is
 why the app tells you to stand higher. Measurements export as `velocity.csv`
-plus a `survey.yaml` that `stiv run` can re-analyse, since the phone's ray-plane
+plus a `survey.yaml` that `rivelo run` can re-analyse, since the phone's ray-plane
 mapping *is* the homography `HomographyRectifier` fits.
 
 Needs Xcode 16 and an iPhone 12 Pro or later; other iPhones fall back to a typed
@@ -600,7 +600,7 @@ camera height. Discharge is desktop-only for now.
 ## Library use
 
 ```python
-from stiv import Config, run
+from rivelo import Config, run
 
 result = run(Config.from_yaml("survey.yaml"))
 
@@ -621,15 +621,15 @@ A config with several `sections` is analysed with `run_survey`, which reads the
 video once and returns a result per section:
 
 ```python
-from stiv import Config, run_survey
-from stiv.report import write_survey_outputs
+from rivelo import Config, run_survey
+from rivelo.report import write_survey_outputs
 
 cfg = Config.from_yaml("survey.yaml")
 survey = run_survey(cfg)
 print(survey.to_frame())                 # a row per section
-for result in survey:                    # each a StivResult, as above
+for result in survey:                    # each a RiveloResult, as above
     print(result.config.section.name, result.velocities)
-write_survey_outputs(survey, cfg)        # the folder layout `stiv run` writes
+write_survey_outputs(survey, cfg)        # the folder layout `rivelo run` writes
 ```
 
 The pieces are usable on their own — `structure_tensor_field` and
@@ -657,7 +657,7 @@ git config filter.strip-notebook.clean "python3 tools/strip_notebooks.py --filte
 ## Layout
 
 ```
-stiv/
+rivelo/
   config.py       schema + validation for the survey YAML
   geometry.py     rectification (scale / GCP homography), cross-section, search lines
   video.py        frame iteration, the brightness field g(x,t)
@@ -682,7 +682,7 @@ stiv/
   cli.py          command line
 
 notebooks/
-  STIV_Interactive.ipynb   launches the notebook_ui wizard
+  Rivelo_Interactive.ipynb   launches the notebook_ui wizard
 
 tools/
   strip_notebooks.py       keeps run outputs out of committed notebooks

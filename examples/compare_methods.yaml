@@ -1,5 +1,5 @@
 # -------------------------------------------------------------------------- #
-# STIV survey: the same hover measured three ways, STIV, LS-PIV and particle
+# Rivelo survey: the same hover measured three ways, STIV, LS-PIV and particle
 # tracking, in one pass over the video
 #
 # The nadir survey of nadir_drone.yaml, run with every velocity method so they
@@ -11,8 +11,8 @@
 # Swap `method` and a `compare` entry to report another method instead.  The
 # same from the command line, on any survey:
 #
-#   stiv run examples/compare_methods.yaml
-#   stiv run examples/nadir_drone.yaml --method lspiv --compare stiv,ptv
+#   rivelo run examples/compare_methods.yaml
+#   rivelo run examples/nadir_drone.yaml --method lspiv --compare stiv,ptv
 # -------------------------------------------------------------------------- #
 
 video:
