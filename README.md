@@ -154,12 +154,12 @@ with any of the methods.
 
 **In a browser:** open the notebook wizard in Google Colab.
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/simreaney/STIV/blob/main/notebooks/Rivelo_Interactive.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/simreaney/Rivelo/blob/main/notebooks/Rivelo_Interactive.ipynb)
 
 **On the command line**, with Python 3.10 or later:
 
 ```bash
-pip install "rivelo[gui] @ git+https://github.com/simreaney/STIV.git"
+pip install "rivelo[gui] @ git+https://github.com/simreaney/Rivelo.git"
 
 rivelo demo                                  # analyse a synthetic river with a known answer
 rivelo pick flight.mp4 -o survey.yaml        # click the cross-section on a frame

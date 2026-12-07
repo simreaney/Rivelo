@@ -12,7 +12,7 @@ not duplicate any pipeline logic.
 
 Needs the ``widgets`` extra.  Straight from GitHub, in a notebook cell::
 
-    %pip install "rivelo[widgets] @ git+https://github.com/simreaney/STIV.git"
+    %pip install "rivelo[widgets] @ git+https://github.com/simreaney/Rivelo.git"
 
 or, in a clone of the repository, ``pip install -e '.[notebook]'``.
 
@@ -75,7 +75,7 @@ from .wizard_model import (
 )
 
 #: How to install what this module needs, from GitHub.
-INSTALL_COMMAND = 'pip install "rivelo[widgets] @ git+https://github.com/simreaney/STIV.git"'
+INSTALL_COMMAND = 'pip install "rivelo[widgets] @ git+https://github.com/simreaney/Rivelo.git"'
 
 try:
     import ipywidgets as W

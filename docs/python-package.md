@@ -28,7 +28,7 @@ are built on this package and write the same results.
 From GitHub:
 
 ```bash
-pip install "rivelo @ git+https://github.com/simreaney/STIV.git"
+pip install "rivelo @ git+https://github.com/simreaney/Rivelo.git"
 ```
 
 or from a clone of the repository:

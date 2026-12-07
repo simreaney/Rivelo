@@ -49,7 +49,7 @@ the SmartScreen dialog.
 If you already have Python 3.10 or later:
 
 ```bash
-pip install "rivelo[desktop] @ git+https://github.com/simreaney/STIV.git"
+pip install "rivelo[desktop] @ git+https://github.com/simreaney/Rivelo.git"
 rivelo-desktop
 ```
 

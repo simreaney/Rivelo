@@ -406,7 +406,7 @@ class Painter:
             d.text((x - 3, 440), "Now try your own footage", font=font("bold", 82), fill=WHITE)
             lines = [("notebooks/Rivelo_Interactive.ipynb", "demi"),
                      ("in JupyterLab, VS Code or Google Colab", "medium"),
-                     ("github.com/simreaney/STIV", "medium")]
+                     ("github.com/simreaney/Rivelo", "medium")]
             y = 570
             for text, face in lines:
                 d.text((x, y), text, font=font(face, 38), fill=(255, 255, 255, 225))

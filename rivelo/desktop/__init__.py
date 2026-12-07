@@ -6,7 +6,7 @@ with the same rules and messages, which both take from
 :mod:`rivelo.wizard_model`; only the widgets are Qt's.  It needs the
 ``desktop`` extra::
 
-    pip install "rivelo[desktop] @ git+https://github.com/simreaney/STIV.git"
+    pip install "rivelo[desktop] @ git+https://github.com/simreaney/Rivelo.git"
     rivelo-desktop
 
 or ``python -m rivelo.desktop``.  The packaged app for Windows, macOS and
@@ -24,9 +24,9 @@ from pathlib import Path
 from typing import Optional
 
 APP_NAME = "Rivelo"
-HOME_URL = "https://github.com/simreaney/STIV"
+HOME_URL = "https://github.com/simreaney/Rivelo"
 #: How to install what this needs, from GitHub.
-INSTALL_COMMAND = 'pip install "rivelo[desktop] @ git+https://github.com/simreaney/STIV.git"'
+INSTALL_COMMAND = 'pip install "rivelo[desktop] @ git+https://github.com/simreaney/Rivelo.git"'
 _ICON = Path(__file__).with_name("resources") / "icon.png"
 
 

@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/simreaney/STIV/blob/main/notebooks/Rivelo_Interactive.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/simreaney/Rivelo/blob/main/notebooks/Rivelo_Interactive.ipynb)
 
 The notebook wizard is a guided, click-through way to run a survey, aimed at
 students setting up their first one. It is a Jupyter notebook,
@@ -26,7 +26,7 @@ keep large videos and the results.
 installs what it needs if Rivelo is not installed yet:
 
 ```bash
-pip install "rivelo[widgets] @ git+https://github.com/simreaney/STIV.git"
+pip install "rivelo[widgets] @ git+https://github.com/simreaney/Rivelo.git"
 ```
 
 **From a clone of the repository:**
