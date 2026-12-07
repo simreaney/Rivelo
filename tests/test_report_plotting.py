@@ -18,9 +18,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from stiv import Config, plotting, run
-from stiv.report import MANIFEST, clear_outputs, write_outputs
-from stiv.synthetic import SyntheticRiver, make_config, render
+from rivelo import Config, plotting, run
+from rivelo.report import MANIFEST, clear_outputs, write_outputs
+from rivelo.synthetic import SyntheticRiver, make_config, render
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -91,7 +91,7 @@ class TestRerunClearsOldOutputs:
         assert not (out / "orientation_fields.npz").exists()
 
     def test_a_folder_without_a_manifest_loses_nothing(self, base, tmp_path):
-        """``stiv run --no-figures --out-dir <survey folder>`` used to delete the
+        """``rivelo run --no-figures --out-dir <survey folder>`` used to delete the
         survey's own overview.png and discharge.png, which it never rewrites."""
         raw, result = base
         out = tmp_path / "survey"
@@ -280,7 +280,7 @@ class TestFigures:
         code = (
             "import sys, matplotlib\n"
             "matplotlib.use('svg')\n"
-            "import stiv.plotting, stiv.report\n"
+            "import rivelo.plotting, rivelo.report\n"
             "assert matplotlib.get_backend() == 'svg', matplotlib.get_backend()\n"
             "assert 'matplotlib.pyplot' not in sys.modules\n"
         )

@@ -18,10 +18,10 @@ import numpy as np
 import pytest
 import yaml
 
-from stiv import Config, SurveyResult, cli, run, run_survey
-from stiv.config import ConfigError, section_folder, survey_dict, yaml_text
-from stiv.report import MANIFEST, add_pdf_report, write_outputs, write_survey_outputs
-from stiv.synthetic import SyntheticRiver, make_config, render
+from rivelo import Config, SurveyResult, cli, run, run_survey
+from rivelo.config import ConfigError, section_folder, survey_dict, yaml_text
+from rivelo.report import MANIFEST, add_pdf_report, write_outputs, write_survey_outputs
+from rivelo.synthetic import SyntheticRiver, make_config, render
 
 ROOT = Path(__file__).resolve().parents[1]
 DEPTHS = [0.0, 0.3, 0.5, 0.6, 0.5, 0.3, 0.0]
@@ -270,7 +270,7 @@ class TestOutputs:
         assert (out / "report.pdf").is_file()
         assert (out / "upstream" / "velocity_map.png").is_file()
         assert not (out / "upstream" / "report.pdf").exists()      # the survey's covers it
-        assert "/Title (STIV report - 2 cross-sections)" in (out / "report.pdf").read_bytes().decode("latin-1")
+        assert "/Title (Rivelo report - 2 cross-sections)" in (out / "report.pdf").read_bytes().decode("latin-1")
 
     def test_pdf_added_later_keeps_the_section_folders_listed(self, survey, tmp_path):
         cfg, sv = survey
@@ -290,7 +290,7 @@ class TestOutputs:
         (out / "upstream" / "field notes.txt").write_text("mine")
 
         # The same folder, now a one-section run: the old section folders go,
-        # except for what STIV did not write.
+        # except for what Rivelo did not write.
         single = sv[0].config
         single = copy.deepcopy(single)
         single.output.out_dir = str(out)
@@ -329,7 +329,7 @@ class TestCli:
         assert "3 cross-sections" in capsys.readouterr().out
 
     def test_pick_clicks_each_section_then_one_downstream_point(self, clip, tmp_path, monkeypatch):
-        from stiv import picker
+        from rivelo import picker
 
         _, video = clip
         clicks = iter([[(10.0, 50.0), (10.0, 150.0)], [(200.0, 50.0), (200.0, 150.0)],
@@ -355,7 +355,7 @@ class TestCli:
         Config.from_yaml(out)                                       # ready to run
 
     def test_zero_sections_is_refused_before_clicking(self, clip, tmp_path, monkeypatch):
-        from stiv import picker
+        from rivelo import picker
 
         _, video = clip
         monkeypatch.setattr(picker, "pick_points", lambda *a, **k: pytest.fail("clicked"))
@@ -380,7 +380,7 @@ class TestWizard:
     def nb(self):
         pytest.importorskip("ipywidgets")
         pytest.importorskip("ipyfilechooser")
-        from stiv import notebook_ui
+        from rivelo import notebook_ui
 
         return notebook_ui
 
@@ -410,7 +410,7 @@ class TestWizard:
             matplotlib.use("module://ipympl.backend_nbagg")
             import matplotlib.pyplot as plt, ipywidgets as W
             from matplotlib.backend_bases import MouseEvent
-            from stiv.notebook_ui import Wizard
+            from rivelo.notebook_ui import Wizard
 
             def find(w, text):
                 if text in str(getattr(w, "description", "")):
@@ -489,7 +489,7 @@ class TestWizard:
     def test_runs_and_shows_every_section(self, nb, clip, tmp_path):
         import ipywidgets as W
 
-        from stiv.analysis import SurveyResult
+        from rivelo.analysis import SurveyResult
 
         _, video = clip
         wz = self._two_sections(nb, video, tmp_path / "out")

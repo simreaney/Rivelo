@@ -6,9 +6,9 @@ import math
 
 import pytest
 
-from stiv.cameras import DJI_CAMERAS, camera, hfov_from_diagonal
-from stiv.config import RectifyConfig
-from stiv.srt import altitude_stats, find_srt, parse_srt, parse_srt_text
+from rivelo.cameras import DJI_CAMERAS, camera, hfov_from_diagonal
+from rivelo.config import RectifyConfig
+from rivelo.srt import altitude_stats, find_srt, parse_srt, parse_srt_text
 
 
 # --------------------------------------------------------------------------- #
@@ -185,7 +185,7 @@ class TestFocalLengthHint:
 
     @pytest.mark.parametrize("focal", [22.0, 22.4])
     def test_only_the_air_2s_lens_is_that_wide(self, focal):
-        from stiv.cameras import preset_for_focal_length
+        from rivelo.cameras import preset_for_focal_length
 
         assert preset_for_focal_length(focal) is camera("air-2s")
 
@@ -193,7 +193,7 @@ class TestFocalLengthHint:
     def test_anything_else_points_nowhere(self, focal):
         """24 mm fits nearly every preset; 44.8 mm is a zoomed Air 2S or a
         zoomed anything; 12 mm is a lens wider than any preset's."""
-        from stiv.cameras import preset_for_focal_length
+        from rivelo.cameras import preset_for_focal_length
 
         assert preset_for_focal_length(focal) is None
 
@@ -204,7 +204,7 @@ class TestFocalLengthHint:
         assert camera("air-2s").can_log_focal_length(22.4)
 
     def test_shortest_focal_length_in_a_log(self):
-        from stiv.srt import shortest_focal_len
+        from rivelo.srt import shortest_focal_len
 
         assert shortest_focal_len(parse_srt_text(MODERN)) == 24.0     # 24, 24, then 48 zoomed
         assert shortest_focal_len(parse_srt_text(AIR_2S)) == 22.0     # logged as tenths: 220

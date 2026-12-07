@@ -9,8 +9,8 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from stiv.config import ConfigError, DischargeConfig
-from stiv.discharge import _wetted_edges, compute_discharge, load_bathymetry
+from rivelo.config import ConfigError, DischargeConfig
+from rivelo.discharge import _wetted_edges, compute_discharge, load_bathymetry
 
 
 @pytest.fixture

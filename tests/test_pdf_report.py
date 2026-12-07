@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from stiv import Config, cli, run
-from stiv.pdf_report import write_pdf_report
-from stiv.report import MANIFEST, add_pdf_report, write_outputs
-from stiv.synthetic import SyntheticRiver, make_config, render
+from rivelo import Config, cli, run
+from rivelo.pdf_report import write_pdf_report
+from rivelo.report import MANIFEST, add_pdf_report, write_outputs
+from rivelo.synthetic import SyntheticRiver, make_config, render
 
 
 @pytest.fixture(scope="module")
@@ -56,7 +56,7 @@ def test_written_with_the_run_and_cleared_by_the_next(base, tmp_path):
     pdf = out / "report.pdf"
     data = pdf.read_bytes()
     assert data.startswith(b"%PDF")
-    assert b"STIV report - synthetic" in data            # the document title
+    assert b"Rivelo report - synthetic" in data            # the document title
     # Summary, 4 figures, 3 station details, the table and the config.
     assert _pages(pdf) >= 10
     assert "report.pdf" in _listed(out)
@@ -109,7 +109,7 @@ def test_wizard_writes_it_by_default(tmp_path, base):
     pytest.importorskip("ipyfilechooser")
     import ipywidgets as W
 
-    from stiv import notebook_ui as nb
+    from rivelo import notebook_ui as nb
 
     raw, _ = base
     wz = nb.Wizard(out_dir=str(tmp_path / "out"))

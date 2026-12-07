@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the golden fixture that pins the Swift port to the Python original.
 
-The iOS port of ``stiv.orientation`` has to agree with this package number for
+The iOS port of ``rivelo.orientation`` has to agree with this package number for
 number, not merely "look about right": the structure tensor can be wrong in
 ways that still produce a plausible velocity (an inverted eigenvector branch, a
 flipped gradient sign, a transposed axis, a boundary rule off by one pixel).
@@ -9,16 +9,16 @@ A synthetic-slope test catches the gross errors; only a direct comparison
 catches the subtle ones.
 
 Run it from the repository root, against the repository's own package -- not
-an installed ``stiv``, which may be a stale copy:
+an installed ``rivelo``, which may be a stale copy:
 
     PYTHONPATH=$PWD python3 -I ios/tools/make_golden_fixture.py [--out DIR]
 
-It writes, into ios/StivKit/Tests/StivKitTests/Fixtures/ (or DIR):
+It writes, into ios/RiveloKit/Tests/RiveloKitTests/Fixtures/ (or DIR):
 
     golden_sti.f32     the space-time image, raw little-endian float32,
                        row-major, (rows x cols)
-    golden.json        the analysis parameters, what stiv.sti.preprocess makes
-                       of that image, and everything stiv.orientation returns:
+    golden.json        the analysis parameters, what rivelo.sti.preprocess makes
+                       of that image, and everything rivelo.orientation returns:
                        the box-window field and its Eq. (14) and histogram-peak
                        estimates, preprocess on a copy of the image with
                        missing (NaN) samples, the same field with the
@@ -32,7 +32,7 @@ It writes, into ios/StivKit/Tests/StivKitTests/Fixtures/ (or DIR):
 The Swift test ``GoldenFixtureTests`` skips itself when these are absent, so the
 suite still runs on a machine that has never seen Python; each newer section of
 the fixture is likewise optional, and its tests skip until the fixture is
-regenerated.  ``STIV_GOLDEN_FIXTURE_DIR`` points the Swift tests at another
+regenerated.  ``RIVELO_GOLDEN_FIXTURE_DIR`` points the Swift tests at another
 directory, so a fixture written with ``--out`` can be tried before it replaces
 the committed one.
 """
@@ -53,16 +53,16 @@ import numpy as np
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 
-from stiv import analysis, orientation  # noqa: E402
-from stiv.config import Config, StiConfig  # noqa: E402
-from stiv.orientation import (  # noqa: E402
+from rivelo import analysis, orientation  # noqa: E402
+from rivelo.config import Config, StiConfig  # noqa: E402
+from rivelo.orientation import (  # noqa: E402
     AngleEstimate,
     mean_orientation_angle,
     structure_tensor_field,
 )
-from stiv.sti import preprocess  # noqa: E402
+from rivelo.sti import preprocess  # noqa: E402
 
-OUT = REPO / "ios" / "StivKit" / "Tests" / "StivKitTests" / "Fixtures"
+OUT = REPO / "ios" / "RiveloKit" / "Tests" / "RiveloKitTests" / "Fixtures"
 
 # Deliberately awkward: an even-ish size that is not a multiple of the window
 # step, so the window grid does not land tidily and any off-by-one in the margin
@@ -136,7 +136,7 @@ MISSING_PROBES = MISSING_CELLS + [(0, MISSING_COLUMN), (ROWS // 2, MISSING_COLUM
 # constant, so the windows whose support lies inside that block have exactly
 # zero gradient energy.  Eq. (6) still gives them phi = 0, and with
 # min_coherency 0 the lowest coherency level would admit them as votes for zero
-# velocity; stiv.orientation.flat_windows is what keeps them out.
+# velocity; rivelo.orientation.flat_windows is what keeps them out.
 FLAT_COLS = 72
 FLAT_FILL = 0.0
 FLAT_MIN_COHERENCY = 0.0
@@ -282,7 +282,7 @@ def quality_settings(cfg) -> dict:
 
 
 def analysis_stage(sti: np.ndarray) -> dict:
-    """What stiv.analysis does between the Eq. (14) estimates and the report."""
+    """What rivelo.analysis does between the Eq. (14) estimates and the report."""
     out: dict = {}
 
     # Quality control, the median filter and interpolation, together and in
@@ -344,7 +344,7 @@ def analysis_stage(sti: np.ndarray) -> dict:
     out["velocity_std"] = cases
 
     # The direction check, then quality control on what it leaves -- the
-    # order of stiv.analysis.run.
+    # order of rivelo.analysis.run.
     direction = {
         "sti_settings": STI_SETTINGS,
         "window_px": WINDOW_PX,

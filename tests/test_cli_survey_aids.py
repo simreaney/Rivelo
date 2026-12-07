@@ -1,8 +1,8 @@
 """Tests for the command line's survey aids, matching the notebook wizard's.
 
-Drone field-of-view presets (``--camera``, ``stiv cameras``), the altitude from
+Drone field-of-view presets (``--camera``, ``rivelo cameras``), the altitude from
 a DJI flight log (``--takeoff-height``), the automatic water outline offered by
-``stiv pick``, and ``stabilise.water_mask_px: auto`` for ``stiv run``.  No test
+``rivelo pick``, and ``stabilise.water_mask_px: auto`` for ``rivelo run``.  No test
 here opens a window: every interactive call is stood in for.
 """
 
@@ -16,14 +16,14 @@ import numpy as np
 import pytest
 import yaml
 
-from stiv import analysis, cli, picker
-from stiv.analysis import run
-from stiv.cameras import camera
-from stiv.config import Config, ConfigError, RectifyConfig, StabiliseConfig, survey_dict
-from stiv.report import write_outputs
-from stiv.stabilise import build_mask
-from stiv.synthetic import SyntheticRiver, make_config, render
-from stiv.watermask import WaterDetection
+from rivelo import analysis, cli, picker
+from rivelo.analysis import run
+from rivelo.cameras import camera
+from rivelo.config import Config, ConfigError, RectifyConfig, StabiliseConfig, survey_dict
+from rivelo.report import write_outputs
+from rivelo.stabilise import build_mask
+from rivelo.synthetic import SyntheticRiver, make_config, render
+from rivelo.watermask import WaterDetection
 
 RIVER = dict(width_px=320, height_px=200, duration_s=3.0, bank_top_px=50, bank_bottom_px=150,
              v_max_ms=0.8, drone_drift_px=20, drone_yaw_deg=1.0)
@@ -73,7 +73,7 @@ def _header(path):
 # --------------------------------------------------------------------------- #
 class TestCameraPresets:
     def test_cameras_lists_every_preset(self, capsys):
-        from stiv.cameras import DJI_CAMERAS
+        from rivelo.cameras import DJI_CAMERAS
 
         assert cli.main(["cameras"]) == 0
         out = capsys.readouterr().out
@@ -138,8 +138,8 @@ class TestCameraFromVideo:
 
     @pytest.fixture
     def names(self, monkeypatch):
-        from stiv import videometa
-        from stiv.cameras import preset_for_name
+        from rivelo import videometa
+        from rivelo.cameras import preset_for_name
 
         calls = []
 
@@ -321,7 +321,7 @@ class TestPickWater:
         (poly,) = raw["stabilise"]["water_mask_px"]
         assert len(poly) >= 3 and len(offered) == 1 and len(shown) == 2
         assert raw["rectify"]["m_per_px"] == 0.02
-        assert "Next: `stiv run" in capsys.readouterr().out
+        assert "Next: `rivelo run" in capsys.readouterr().out
         Config.from_yaml(out)                     # complete: runs as written
 
     def test_a_refused_outline_falls_back_to_clicking(self, drifting, tmp_path, clicks, monkeypatch):
@@ -335,17 +335,17 @@ class TestPickWater:
 
     def test_no_auto_water(self, drifting, tmp_path, clicks, monkeypatch):
         clicks(SECTION, [RIGHT], [])
-        monkeypatch.setattr("stiv.watermask.detect_water", lambda *a, **k: pytest.fail("detected"))
+        monkeypatch.setattr("rivelo.watermask.detect_water", lambda *a, **k: pytest.fail("detected"))
         out = tmp_path / "s.yaml"
         assert cli.main(["pick", str(drifting[1]), "-o", str(out), "--no-auto-water"]) == 0
         assert "water_mask_px" not in yaml.safe_load(out.read_text())["stabilise"]
 
     def test_a_failed_detection_says_why(self, drifting, tmp_path, clicks, monkeypatch, caplog):
         clicks(SECTION, [RIGHT], [])
-        monkeypatch.setattr("stiv.watermask.detect_water",
+        monkeypatch.setattr("rivelo.watermask.detect_water",
                             lambda *a, **k: WaterDetection([], "failed", "the banks moved too"))
         monkeypatch.setattr(picker, "confirm_water_outline", lambda *a, **k: pytest.fail("offered"))
-        with caplog.at_level(logging.INFO, logger="stiv.picker"):
+        with caplog.at_level(logging.INFO, logger="rivelo.picker"):
             assert cli.main(["pick", str(drifting[1]), "-o", str(tmp_path / "s.yaml")]) == 0
         assert "could not outline the water automatically: the banks moved too" in caplog.text
 
@@ -353,7 +353,7 @@ class TestPickWater:
                                                      monkeypatch, caplog):
         clicks(SECTION, [(5.0, 100.0)], [])       # downstream on the wrong side
         monkeypatch.setattr(picker, "confirm_water_outline", lambda *a, **k: False)
-        with caplog.at_level(logging.WARNING, logger="stiv.picker"):
+        with caplog.at_level(logging.WARNING, logger="rivelo.picker"):
             assert cli.main(["pick", str(drifting[1]), "-o", str(tmp_path / "s.yaml")]) == 0
         assert "other side of the cross-section" in caplog.text
 
@@ -408,14 +408,14 @@ class TestAutoWaterMaskConfig:
             build_mask(StabiliseConfig(water_mask_px="auto"), (100, 100))
 
     def test_static_mask_wins(self, tmp_path, monkeypatch):
-        monkeypatch.setattr("stiv.watermask.detect_water", lambda *a, **k: pytest.fail("detected"))
+        monkeypatch.setattr("rivelo.watermask.detect_water", lambda *a, **k: pytest.fail("detected"))
         static = [[[0, 0], [319, 0], [319, 40]]]
         cfg = Config.from_dict(_raw("x.mp4", tmp_path, static_mask_px=static))
         stab, note = analysis._automatic_water_mask(cfg, [])
         assert stab.water_mask_px is None and "static_mask_px" in note
 
     def test_not_needed_without_stabilisation(self, tmp_path, monkeypatch):
-        monkeypatch.setattr("stiv.watermask.detect_water", lambda *a, **k: pytest.fail("detected"))
+        monkeypatch.setattr("rivelo.watermask.detect_water", lambda *a, **k: pytest.fail("detected"))
         cfg = Config.from_dict(_raw("x.mp4", tmp_path, enabled=False))
         assert "not needed" in analysis._automatic_water_mask(cfg, [])[1]
 
@@ -468,7 +468,7 @@ def test_wizard_reopens_an_auto_survey(drifting, tmp_path):
     pytest.importorskip("ipyfilechooser")
     import ipywidgets as W
 
-    from stiv.notebook_ui import Wizard
+    from rivelo.notebook_ui import Wizard
 
     river, video = drifting
     path = tmp_path / "config_used.yaml"
@@ -500,9 +500,9 @@ def test_wizard_chooses_the_drone_the_video_names(drifting, tmp_path, monkeypatc
     pytest.importorskip("ipyfilechooser")
     import ipywidgets as W
 
-    from stiv import videometa
-    from stiv.cameras import preset_for_name
-    from stiv.notebook_ui import Wizard
+    from rivelo import videometa
+    from rivelo.cameras import preset_for_name
+    from rivelo.notebook_ui import Wizard
 
     named = {"name": "DJI Mini4 Pro"}
     monkeypatch.setattr(videometa, "identify_camera", lambda path: videometa.CameraId(
@@ -540,8 +540,8 @@ def test_wizard_names_a_drone_it_has_no_preset_for(drifting, monkeypatch):
     pytest.importorskip("ipyfilechooser")
     import ipywidgets as W
 
-    from stiv import videometa
-    from stiv.notebook_ui import Wizard
+    from rivelo import videometa
+    from rivelo.notebook_ui import Wizard
 
     monkeypatch.setattr(videometa, "identify_camera",
                         lambda path: videometa.CameraId("DJI Avata2", videometa.TRACK, None))
@@ -589,7 +589,7 @@ class TestFocalLengthHint:
         assert "warning" not in cap.err and self.HINT not in cap.out
 
     def test_metadata_that_disagrees_with_the_log(self, air_2s, tmp_path, capsys, monkeypatch):
-        from stiv import videometa
+        from rivelo import videometa
 
         monkeypatch.setattr(videometa, "identify_camera", lambda path: videometa.CameraId(
             "DJI Mini4 Pro", videometa.TRACK, camera("mini-4-pro")))
@@ -614,7 +614,7 @@ def test_wizard_points_to_the_air_2s_from_the_flight_log(flight):
     pytest.importorskip("ipyfilechooser")
     import ipywidgets as W
 
-    from stiv.notebook_ui import Wizard
+    from rivelo.notebook_ui import Wizard
 
     flight.with_suffix(".SRT").write_text(_srt(focal=22.4, plain=True), encoding="utf-8")
     wz = Wizard()

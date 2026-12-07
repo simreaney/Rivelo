@@ -11,10 +11,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from stiv import Config, run
-from stiv.analysis import ADVISORY_FLAGS
-from stiv.config import ConfigError
-from stiv.synthetic import SyntheticRiver, make_config, render
+from rivelo import Config, run
+from rivelo.analysis import ADVISORY_FLAGS
+from rivelo.config import ConfigError
+from rivelo.synthetic import SyntheticRiver, make_config, render
 
 
 @pytest.fixture(scope="module")
@@ -243,7 +243,7 @@ class TestOutputsAndQuality:
         assert not any(st.failed and st.flags == ["median_filtered"] for st in moved)
 
     def test_figures_are_written(self, clean_clip, tmp_path):
-        from stiv import plotting
+        from rivelo import plotting
 
         river, video, d = clean_clip
         result = analyse(river, video, d / "fig", n_stations=9)
@@ -273,7 +273,7 @@ def oblique_clip(tmp_path_factory, clean_clip):
     """
     import cv2
 
-    from stiv.synthetic import _open_writer
+    from rivelo.synthetic import _open_writer
 
     river, nadir, _ = clean_clip
     d = tmp_path_factory.mktemp("oblique")

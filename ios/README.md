@@ -1,4 +1,4 @@
-# STIV for iPhone
+# Rivelo for iPhone
 
 Space-Time Image Velocimetry from the built-in camera, with the LiDAR scanner
 supplying real-world scale. Same method as the Python package in the repository
@@ -7,10 +7,10 @@ drone-specific parts replaced by what a phone actually has.
 
 ```
 ios/
-  StivKit/          the numerics: a Swift port of the paper. No ARKit, no UIKit.
-  StivApp/          the app: ARKit capture, the six-screen survey, results.
-  StivAppTests/     the app's tests, run in the simulator or on a phone.
-  StivApp.xcodeproj hand-authored, Xcode 16 synchronized folders.
+  RiveloKit/          the numerics: a Swift port of the paper. No ARKit, no UIKit.
+  RiveloApp/          the app: ARKit capture, the six-screen survey, results.
+  RiveloAppTests/     the app's tests, run in the simulator or on a phone.
+  RiveloApp.xcodeproj hand-authored, Xcode 16 synchronized folders.
   project.yml       XcodeGen fallback, if the project above will not open.
   tools/            the test runner and the golden-fixture generator.
   TESTING.md        what each layer of testing proves, and the field protocol.
@@ -59,14 +59,14 @@ mitigation is physical rather than computational: a phone at 1.5 m on a bank has
 `R/h = 20` at the far side of a 30 m river; the same phone on a 6 m bridge
 parapet has `R/h = 5`. Velocity is linear in `Sx`, so all of this is folded into
 the reported σ and flagged per station rather than left in a footnote. See
-`StivKit/Sources/StivKit/Uncertainty.swift` for the derivation.
+`RiveloKit/Sources/RiveloKit/Uncertainty.swift` for the derivation.
 
 ## Camera motion
 
 The search-line sample points are fixed **world** points on the water plane, and
 every frame projects them through its own `ARCamera.transform`. Camera motion
 therefore never enters the space-time image: this is 6-DoF compensation, and it
-replaces `stiv/stabilise.py` outright. It is also strictly better — a 2-D image
+replaces `rivelo/stabilise.py` outright. It is also strictly better — a 2-D image
 warp cannot represent what a translating camera does to a scene with depth.
 
 Because visual-inertial odometry drifts, and drifts worst looking at open water,
@@ -100,7 +100,46 @@ do not differ clearly gets no outline rather than a guessed one. The outline is
 drawn on the feed for the user to accept, or replace by tapping their own. It
 also warns when the water seems to flow away from the downstream point, with a
 button to move the point across. This is the phone's version of
-`stiv/watermask.py`: `StivKit/Sources/StivKit/WaterOutline.swift`.
+`rivelo/watermask.py`: `RiveloKit/Sources/RiveloKit/WaterOutline.swift`.
+
+## A cross-section from a map
+
+A tap on the feed is a ray met with the water plane, and its error grows with
+the square of the range -- `R^2 / h` per radian, so a fingertip on a bank 60 m
+away from a phone 1.5 m up is ten metres or more. A bank that far away, or one
+not in view at all (from a bridge in mid-river), can be picked on a map
+instead: *Pick the section on a map* on the section screen opens the
+satellite view, where the near and far bank are tapped at the water's edge.
+
+The map is tied to ARKit's world frame by the phone's GPS fix, paired with the
+camera's position when it arrived, and by north, which is the magnetometer's
+field carried into world axes through the ARKit camera's own rotation at the
+same moment (with the declination from Core Location, since the map is drawn
+to true north). Both frames are gravity-aligned, so a shift and a turn are all
+there is. GPS is good to a few metres and the compass to a few degrees, much
+worse beside steel, so the section is drawn on the feed with how far out it
+may be, and two taps line it up:
+
+- **Near end**: tap where it really is, close by, where a tap is accurate. The
+  map shifts onto it, which takes out the GPS error.
+- **Far end**: tap it however far away it is. Only the tap's *bearing* is used
+  -- accurate at any range -- and the map's length gives the distance the
+  camera cannot. The map turns, which takes out the compass error.
+
+With both, neither GPS nor the compass is left in the answer; the map
+contributes only the section's length. None of it changes the scale, which
+still comes from the water plane alone. A misplaced section measures a
+slightly different stretch of water, and a turned one lays its search lines off
+the flow by the turn, which is why a large heading error is worth lining up.
+The arithmetic is `RiveloKit/Sources/RiveloKit/GeoReference.swift`; the sensors are
+read by `RiveloApp/AR/GeoRegistrar.swift`.
+
+A section from the map is saved with where it is on the Earth: `summary.json`
+gains a `section_geo` block (the ends, how they were placed, and the world
+origin and bearing that carry any `x_world_m`, `z_world_m` onto the map), and
+each station a `latitude` and `longitude`, which `velocity.csv` also carries.
+Location is asked for only when the map is first opened. The satellite view
+needs a data connection, so open it before walking out of signal.
 
 ## Building
 
@@ -110,7 +149,7 @@ iPhones run the app with a manually entered camera height — there is no
 checked at runtime.
 
 ```bash
-open ios/StivApp.xcodeproj
+open ios/RiveloApp.xcodeproj
 ```
 
 [DEPLOYING.md](DEPLOYING.md) walks through signing, installing on a test
@@ -130,7 +169,7 @@ In VS Code the same is *Terminal → Run Task → iOS: run app in simulator*.
 ### Testing
 
 ```bash
-ios/tools/test.sh          # StivKit on the Mac, then the app in a simulator
+ios/tools/test.sh          # RiveloKit on the Mac, then the app in a simulator
 ios/tools/test.sh device   # the same on a connected iPhone, plus the ARKit checks
 ```
 
@@ -145,7 +184,7 @@ layer proves, what it cannot, and the field protocol.
 ## What this version does not do
 
 - **Discharge.** Surface velocity is not discharge; converting needs depths and
-  a velocity index. `stiv/discharge.py` does it on the desktop.
+  a velocity index. `rivelo/discharge.py` does it on the desktop.
 - **Save the video.** Only the space-time images are kept, so a recording cannot
   be re-analysed with different geometry — though the frame step *can* be
   retuned afterwards, since every frame is recorded and `St` is applied at
@@ -164,9 +203,11 @@ layer proves, what it cannot, and the field protocol.
 
 ## Exports
 
-`velocity.csv`, `summary.json`, `report.txt` — columns matching the desktop's —
+`velocity.csv`, `summary.json`, `report.txt` — columns matching the desktop's,
+then the phone's own, including each station's latitude and longitude when the
+section came from a map —
 `velocity_map.png`, `report.pdf`, and `survey.yaml`, which expresses the run
-as a `stiv.Config`. `report.pdf` is the desktop's PDF report for the phone: the
+as a `rivelo.Config`. `report.pdf` is the desktop's PDF report for the phone: the
 headline velocities, the survey and every warning, then the flow map, the
 profile, the space-time images, the station table and `survey.yaml`, on A4
 pages -- one document to keep or hand in, which the results screen can also
@@ -176,8 +217,8 @@ drawn in plan, true to scale on the water, rather than over a frame, because a
 phone looks across a river at a shallow angle and in its own view a far-bank
 arrow would come out several times shorter than the same speed near by. They are saved
 as soon as each analysis finishes, in a folder per recording that the Files app
-shows under *On My iPhone → STIV*, and the share button sends the same files. The phone's
+shows under *On My iPhone → Rivelo*, and the share button sends the same files. The phone's
 ray–plane mapping is a plane-to-plane projective map, which is exactly what
-`stiv.geometry.HomographyRectifier` fits, so it exports losslessly as ground
+`rivelo.geometry.HomographyRectifier` fits, so it exports losslessly as ground
 control points. Fill in `video.path` with footage of the same section and
-`stiv run survey.yaml` reproduces the analysis on the desktop.
+`rivelo run survey.yaml` reproduces the analysis on the desktop.

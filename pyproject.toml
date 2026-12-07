@@ -3,13 +3,13 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "stiv"
-dynamic = ["version"]          # from stiv.__version__
-description = "Space-Time Image Velocimetry for river surface flow from drone video"
+name = "rivelo"
+dynamic = ["version"]          # from rivelo.__version__
+description = "River surface velocity and discharge from drone video (space-time image velocimetry, LS-PIV, particle tracking)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-keywords = ["hydrology", "river", "velocimetry", "STIV", "discharge", "UAV", "drone"]
+keywords = ["hydrology", "river", "velocimetry", "STIV", "LS-PIV", "discharge", "UAV", "drone"]
 classifiers = [
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Hydrology",
@@ -28,27 +28,36 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=7.0"]
-gui = ["PyQt5>=5.15"]          # only needed for the interactive `stiv pick`
-widgets = [                    # the interactive survey wizard (stiv.notebook_ui), for
+gui = ["PyQt5>=5.15"]          # only needed for the interactive `rivelo pick`
+widgets = [                    # the interactive survey wizard (rivelo.notebook_ui), for
     "ipywidgets>=7.6",         # a kernel that already has Jupyter: Colab, JupyterHub,
     "ipympl>=0.9",             # VS Code. 7.6 rather than 8, so installing it never
     "ipyfilechooser>=0.6",     # replaces the widgets a hosted frontend was built for.
 ]
+desktop = [                    # the wizard as a desktop app (rivelo.desktop)
+    "PySide6-Essentials>=6.5",   # QtCore, QtGui, QtWidgets: all it uses
+]
 notebook = [                   # the wizard plus JupyterLab 4 to run it in
-    "stiv[widgets]",
+    "rivelo[widgets]",
     "ipywidgets>=8",
     "jupyterlab>=4",
     "ipykernel>=6",
 ]
 
 [project.scripts]
-stiv = "stiv.cli:main"
+rivelo = "rivelo.cli:main"
+
+[project.gui-scripts]
+rivelo-desktop = "rivelo.desktop:main"
 
 [tool.setuptools]
-packages = ["stiv"]
+packages = ["rivelo", "rivelo.desktop"]
+
+[tool.setuptools.package-data]
+"rivelo.desktop" = ["resources/*.png"]
 
 [tool.setuptools.dynamic]
-version = { attr = "stiv.__version__" }
+version = { attr = "rivelo.__version__" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

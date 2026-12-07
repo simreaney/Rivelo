@@ -1,13 +1,26 @@
 # -------------------------------------------------------------------------- #
-# STIV test run: DJI_0659.MP4 (DJI Mavic Air 2S, nadir hover, ~30 m AGL)
+# Rivelo test run: DJI_0659.MP4 (DJI Mavic Air 2S, nadir hover, ~30 m AGL)
 #
 # Coordinates below were picked by inspecting an averaged frame of the clip
 # (banks are static, so averaging frames cancels the water texture and makes
-# the bank edges easy to trace). Flow direction and an approximate surface
-# velocity (~0.6-0.7 m/s) were confirmed independently with dense optical
-# flow on the water band vs. the (essentially static) banks.
+# the bank edges easy to trace).
 #
-#   stiv run examples/dji_0659_test.yaml
+# Surface velocity: this config gives a median of ~1.8 m/s across the section
+# (0.7-2.3 m/s), fastest towards the top bank. An independent check agrees:
+# phase correlation of the water, band by band, with the static texture and
+# the drone's drift removed gives a median of ~1.5 m/s (up to ~2.0 m/s) and
+# the same profile shape. The water is clear and shallow, so the static gravel
+# bed shows through. Plain dense optical flow locks onto the bed and reads far
+# too slow; an earlier version of this comment gave 0.6-0.7 m/s from it. STIV
+# keeps the bed out through its static-background removal
+# (stiv.remove_static_background).
+#
+# The flow is fast for this clip's 0.9 cm GSD at 30 fps: tan(phi) is ~6.5 at
+# frame_step 1, above the 0.2-4 band the run aims for, and frame_step cannot
+# go lower. Flying higher or recording at 60 fps would bring it back into
+# range (droneRecommendations.md, section 1).
+#
+#   rivelo run examples/dji_0659_test.yaml
 # -------------------------------------------------------------------------- #
 
 video:
@@ -60,7 +73,7 @@ stiv:
   window_overlap: 0.5
   gradient_order: 4
   smooth_sigma: 1.5        # the default; 0 lets fine texture alias and read low
-  velocity_range_ms: [-0.5, 4.0]   # brackets the ~0.6-0.7 m/s median with room for faster rapids
+  velocity_range_ms: [-0.5, 4.0]   # brackets the ~1.8 m/s median and ~2.3 m/s peak, with room for faster rapids
   estimator: eq14
 
 quality:

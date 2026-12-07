@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from scipy.ndimage import gaussian_filter
 
-from stiv.orientation import (
+from rivelo.orientation import (
     OrientationField,
     angle_range_from_velocity,
     central_difference,

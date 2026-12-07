@@ -12,11 +12,11 @@ import cv2
 import numpy as np
 import pytest
 
-from stiv import video as video_mod
-from stiv.config import ConfigError, VideoConfig
-from stiv.geometry import SearchLine
-from stiv.sti import StiCollector
-from stiv.video import FrameSource, VideoInfo, check_frame_timing, probe, read_frame_at
+from rivelo import video as video_mod
+from rivelo.config import ConfigError, VideoConfig
+from rivelo.geometry import SearchLine
+from rivelo.sti import StiCollector
+from rivelo.video import FrameSource, VideoInfo, check_frame_timing, probe, read_frame_at
 
 W, H = 64, 48
 FPS = 30.0

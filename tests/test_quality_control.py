@@ -1,6 +1,6 @@
 """Quality control, interpolation and advice, exercised directly on stations.
 
-The contract these pin: ``StivResult.velocities`` is the *reported* profile.
+The contract these pin: ``RiveloResult.velocities`` is the *reported* profile.
 A station that failed and was not interpolated reports NaN (its raw value
 stays in ``velocity_raw_ms``), so no failed number can reach the discharge,
 the summary or the report.
@@ -15,10 +15,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from stiv import analysis
-from stiv.analysis import (
+from rivelo import analysis
+from rivelo.analysis import (
     StationResult,
-    StivResult,
+    RiveloResult,
     _interpolate_flagged,
     _median_filter,
     _quality_control,
@@ -26,9 +26,9 @@ from stiv.analysis import (
     _rectification_warnings,
     _reverse_advice,
 )
-from stiv.config import Config, FlowConfig
-from stiv.geometry import build_section
-from stiv.stabilise import StabilisationReport
+from rivelo.config import Config, FlowConfig
+from rivelo.geometry import build_section
+from rivelo.stabilise import StabilisationReport
 
 SX, ST = 0.02, 1 / 30          # 0.6 m/s per unit tan(phi)
 
@@ -178,7 +178,7 @@ class TestMedianFilter:
 
     def test_an_even_window_is_logged(self, caplog):
         st = profile([1.0, 2.0, 1.0, 1.0])
-        with caplog.at_level(logging.WARNING, logger="stiv.analysis"):
+        with caplog.at_level(logging.WARNING, logger="rivelo.analysis"):
             _median_filter(st, 4)
         assert "even" in caplog.text
 
@@ -222,13 +222,13 @@ class TestFailureWarnings:
 
 
 class TestSummary:
-    def _result(self, stations) -> StivResult:
+    def _result(self, stations) -> RiveloResult:
         cfg = Config()
         cfg.rectify.m_per_px = 0.02
         cfg.section.start_px, cfg.section.end_px = [100, 50], [100, 250]
         cfg.section.n_stations = len(stations)
         geom = build_section(cfg, (300, 400))
-        return StivResult(
+        return RiveloResult(
             config=cfg, geometry=geom, stations=stations, stis=[], fields=[],
             estimates=[], stabilisation=StabilisationReport(enabled=False),
             n_frames=100, duration_s=3.3, fps=30.0, st_s_per_px=ST,

@@ -5,9 +5,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from stiv.config import ConfigError, DischargeConfig, StiConfig
-from stiv.discharge import compute_discharge, mid_section_widths
-from stiv.sti import preprocess, sample_bilinear, to_display
+from rivelo.config import ConfigError, DischargeConfig, StiConfig
+from rivelo.discharge import compute_discharge, mid_section_widths
+from rivelo.sti import preprocess, sample_bilinear, to_display
 
 
 class TestBilinearSampling:
@@ -232,7 +232,7 @@ class TestSamplingWithoutAFrameCopy:
 
 class TestStiMemory:
     def _lines(self):
-        from stiv.geometry import SearchLine
+        from rivelo.geometry import SearchLine
 
         out = []
         for i in range(3):
@@ -246,7 +246,7 @@ class TestStiMemory:
 
     def test_finished_stis_are_views_not_copies(self):
         """finish() copied every block out of the buffer: twice the memory."""
-        from stiv.sti import StiCollector
+        from rivelo.sti import StiCollector
 
         col = StiCollector(self._lines(), 50, 1 / 30)
         for k in range(50):
@@ -258,10 +258,10 @@ class TestStiMemory:
 
     def test_analysis_runs_in_float64_and_keeps_float32(self):
         """The orientation must see full precision; what is kept is for display."""
-        from stiv import orientation
-        from stiv.analysis import _analyse_stis
-        from stiv.config import Config
-        from stiv.sti import SpaceTimeImage
+        from rivelo import orientation
+        from rivelo.analysis import _analyse_stis
+        from rivelo.config import Config
+        from rivelo.sti import SpaceTimeImage
 
         rng = np.random.default_rng(5)
         raw = rng.standard_normal((120, 90)).astype(np.float32)

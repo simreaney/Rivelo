@@ -12,12 +12,12 @@ phone on a cable; the fourth needs a river.
 | 4. field | iPhone, outdoors | by hand, below | an hour | the whole thing works on real water |
 
 `ios/tools/test.sh` with no argument runs layers 1 and 2. Or open
-`ios/StivApp.xcodeproj`, pick a simulator, and press ⌘U for layer 2.
+`ios/RiveloApp.xcodeproj`, pick a simulator, and press ⌘U for layer 2.
 
-## 1. Numerics — StivKit on the Mac
+## 1. Numerics — RiveloKit on the Mac
 
 ```bash
-cd ios/StivKit && swift test
+cd ios/RiveloKit && swift test
 ```
 
 The paper's method, ported to Swift with no ARKit and no UIKit, so it runs
@@ -29,7 +29,7 @@ inverted eigenvector branch (returns `-1/tan φ`), a flipped gradient sign
 `GoldenFixtureTests` compares the Swift structure tensor and STI preprocessing
 against a recorded Python run to 1e-9 — which is what catches a boundary rule
 off by one pixel, or a histogram bin edge counted the other way. The fixture is
-committed. Regenerate it whenever `stiv/sti.py` or `stiv/orientation.py`
+committed. Regenerate it whenever `rivelo/sti.py` or `rivelo/orientation.py`
 changes:
 
 ```bash
@@ -55,8 +55,8 @@ The pipeline tests synthesise STIs directly.
 ios/tools/test.sh app
 ```
 
-`StivAppTests` is an app-hosted test bundle: it runs inside `STIV.app` and
-reaches the app's internals with `@testable import STIV`. The simulator has no
+`RiveloAppTests` is an app-hosted test bundle: it runs inside `Rivelo.app` and
+reaches the app's internals with `@testable import Rivelo`. The simulator has no
 camera, no world tracking and no depth, so the tests stand in for all three.
 They build the CoreVideo buffers ARKit would deliver and render posed camera
 frames of a scene whose answer is known.
@@ -64,7 +64,7 @@ frames of a scene whose answer is known.
 | file | covers |
 |---|---|
 | `FrameBufferTests` | luma and depth readers: padded strides, bilinear sampling, out-of-frame as *missing* not black, confidence gating, refusing an unexpected depth format |
-| `ARAdapterTests` | `simd` → StivKit conversions read column-major (a transpose would mirror everything), depth back-projection as Z-depth through the pixel centre, water-outline containment, the recording plan, the pose correction's composition, and the one shared projection being StivKit's |
+| `ARAdapterTests` | `simd` → RiveloKit conversions read column-major (a transpose would mirror everything), depth back-projection as Z-depth through the pixel centre, water-outline containment, the recording plan, the pose correction's composition, and the one shared projection being RiveloKit's |
 | `ViewportTests` | the camera feed, overlay and taps share the *whole* screen, not the safe area (hosted in a real window); the aspect-fill mapping round-trips, crops as ARKit does, and turns the image the right way in every orientation |
 | `WaterPlaneFitterTests` | the water-level fit: a bank alone reads at its foot (within 2 cm), water noise up to 5 cm does not bias it (within 5 mm), a bank filling most of the box does not lift it, nor does a 25% contamination or a small cluster of low reflections; out-of-range and low-confidence returns are dropped; readiness needs time, a sweep and two thousand samples, not one rich frame; storage stays bounded; the drawn box is the sampled region |
 | `PoseResidualTests` | the drift check, on rendered static ground: a correct pose leaves nothing to correct, an injected 2 px yaw error is measured and undone, a sideways slip is corrected on the bank without being carried into the far field, an error over the cap is reported not applied, corrections ramp in and are held then ramped out rather than snapped, patches stay off the water and clear of the whole search line, the patch search is the documented size, lost tracking is recorded even when the check is not armed; and on synthetic patches, a correct pose is left alone whether the patches sit at one depth (where the fit falls back to rotation) or many, while a 2 px yaw is still corrected |
@@ -73,7 +73,7 @@ frames of a scene whose answer is known.
 | `SyntheticRiverTests` | end to end: a textured surface moving at a known speed, filmed by a swaying hand-held camera, through `RecordingPlan.sampleRow` and the full analysis |
 | `RecordingPreflightTests` | before Start: the memory budget shortens, then thins, using the layout's own sample counts, and the defaults fit a typical survey; a view facing away, held flat, or with the section mostly off screen is refused |
 | `CaptureSessionTests` | the frame queue ends a recording at its duration, progress is published at a fraction of the frame rate, an interruption drops the recording and its end never overtakes its start, a refused camera is reported as a permission problem |
-| `SurveyModelTests` | the tap sequence and undo; and, from camera views the tests supply, a whole recording: the layout rebuilt from the view at Start, the budget applied, the double-stop and stop-then-start races, an abandoned hand-over dropped, retunes run one at a time and capped where the STIs would be too short (at the median frame period, as StivKit grids them), every result saved to its recording's folder in Documents -- the flow map and an A4 PDF report, titled and with no blank page, with it -- and overwritten by a retune, interruptions and failures sending the user back to measure, Results → New and re-measuring starting clean, the idle timer and the heat warning |
+| `SurveyModelTests` | the tap sequence and undo; and, from camera views the tests supply, a whole recording: the layout rebuilt from the view at Start, the budget applied, the double-stop and stop-then-start races, an abandoned hand-over dropped, retunes run one at a time and capped where the STIs would be too short (at the median frame period, as RiveloKit grids them), every result saved to its recording's folder in Documents -- the flow map and an A4 PDF report, titled and with no blank page, with it -- and overwritten by a retune, interruptions and failures sending the user back to measure, Results → New and re-measuring starting clean, the idle timer and the heat warning |
 
 `SyntheticRiverTests` is the one to understand. The app's central claim is
 that sampling fixed *world* points through each frame's own pose removes camera
@@ -93,16 +93,16 @@ are what layers 3 and 4 are for.
 To run one test:
 
 ```bash
-xcodebuild test -project ios/StivApp.xcodeproj -scheme STIV \
+xcodebuild test -project ios/RiveloApp.xcodeproj -scheme Rivelo \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  -only-testing:StivAppTests/SyntheticRiverTests
+  -only-testing:RiveloAppTests/SyntheticRiverTests
 ```
 
 ### Adding a test
 
-Numerics with no ARKit type in sight go in `StivKit/Tests`. Anything that
+Numerics with no ARKit type in sight go in `RiveloKit/Tests`. Anything that
 touches a pixel buffer, a `simd` matrix or the survey flow goes in
-`ios/StivAppTests/`. It is a synchronized folder, so a new file needs no
+`ios/RiveloAppTests/`. It is a synchronized folder, so a new file needs no
 project edit.
 
 An `ARFrame` cannot be constructed outside ARKit, so code that needs testing
@@ -123,7 +123,7 @@ The same bundle, on hardware. The phone needs to be set up for development
 first — signing, Developer Mode, trust — as in [DEPLOYING.md](DEPLOYING.md).
 `OnDeviceTests` skips in the simulator and runs here:
 
-- **Projection parity.** StivKit's hand-written world-to-image projection
+- **Projection parity.** RiveloKit's hand-written world-to-image projection
   against `ARCamera.projectPoint`, to under a pixel. The unit tests prove the
   geometry is self-consistent; only this proves its axes point the same way
   ARKit's do. A sign or a transpose wrong here mirrors every measurement while
@@ -144,7 +144,7 @@ finishes. A test that never sees normal tracking skips rather than fails.
 The parity check also runs once per session in any debug build of the app
 itself; watch the Xcode console for `projection parity`.
 
-Run this layer after any change under `ios/StivApp/AR/`, and on each new iPhone
+Run this layer after any change under `ios/RiveloApp/AR/`, and on each new iPhone
 model or major iOS release.
 
 ## 4. In the field
@@ -185,8 +185,18 @@ Worth noting alongside each run:
 | float speeds and stations | each run, not just the mean |
 | exports | `summary.json`, `velocity.csv`, `survey.yaml`, `report.txt`, `velocity_map.png`, `report.pdf` |
 | water outline | found automatically, weak, or drawn by hand -- and whether it looked right |
+| section from a map | GPS and compass figures, which ends were lined up, and how far each moved |
+
+**A section from the map.** Where a section can be both tapped and picked on
+the map, do both, and line the map's up by both ends. The two should agree to
+within a tap's accuracy; the distance each end moved when lined up, shown on
+the section screen, is the size of the GPS and compass error at that site --
+worth knowing before trusting a map section that could not be lined up.
+Beside steel (a bridge) expect the compass to be worst. On a phone,
+`OnDeviceTests.testCoreMotionsAxesCarryIntoARKitsWorld` checks the one
+convention the compass rests on.
 
 `survey.yaml` reruns the same analysis on the desktop. Film the section with
 any camera at the same time, fill in `video.path`, and run
-`stiv run survey.yaml` for an independent comparison against the Python
+`rivelo run survey.yaml` for an independent comparison against the Python
 pipeline.
