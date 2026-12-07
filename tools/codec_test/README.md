@@ -3,7 +3,7 @@
 The evidence behind the codec and bit-rate advice in
 [`droneRecommendations.md`](../../droneRecommendations.md) §2: does H.264,
 H.265 or all-intra coding, at a given number of bits per pixel, change what
-STIV measures?
+Rivelo measures with its default velocity method, STIV?
 
 ```bash
 python tools/codec_test/synthetic_river.py   # ~5 min: scored against a known velocity profile

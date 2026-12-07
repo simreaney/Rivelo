@@ -1,4 +1,4 @@
-"""How far can real drone footage be compressed before STIV notices?
+"""How far can real drone footage be compressed before Rivelo's STIV notices?
 
 Re-encodes the Air 2S example clip (5.4K/30, H.265 at 157 Mbps) at lower bits
 per pixel as H.264 and H.265 long-GOP -- one I-frame per second and no

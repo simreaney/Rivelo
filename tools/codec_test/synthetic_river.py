@@ -1,4 +1,4 @@
-"""Does video compression bias STIV?  Synthetic rivers with a known profile.
+"""Does video compression bias Rivelo's STIV?  Synthetic rivers, known profile.
 
 Renders the synthetic river of :mod:`rivelo.synthetic` losslessly (FFV1), encodes
 it at matched bits per pixel as H.264 and H.265 long-GOP -- one I-frame per
