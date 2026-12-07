@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]   # 77: license as an SPDX string (PEP 639)
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,7 @@ dynamic = ["version"]          # from rivelo.__version__
 description = "River surface velocity and discharge from drone video (space-time image velocimetry, LS-PIV, particle tracking)"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 keywords = ["hydrology", "river", "velocimetry", "STIV", "LS-PIV", "discharge", "UAV", "drone"]
 classifiers = [
     "Intended Audience :: Science/Research",
