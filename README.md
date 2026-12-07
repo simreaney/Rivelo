@@ -234,4 +234,4 @@ STIV follows
 
 ## License
 
-MIT.
+MIT: see [LICENSE](LICENSE).
