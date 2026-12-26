@@ -584,7 +584,7 @@ class WizardModel:
                                "Confirm), or press Cancel.")
             return True, ""
         if step == 3:
-            if s.discharge_enabled and not any(sec["bathymetry_csv"] for sec in self._sections()):
+            if s.discharge_enabled and not any(map(self._has_depths, self._sections())):
                 return False, ("Choose a bathymetry CSV file, or turn discharge off."
                                if not s.more_sections else
                                "Choose a bathymetry CSV file for at least one cross-section, "
@@ -753,11 +753,11 @@ class WizardModel:
             ("compared with " + ", ".join(METHOD_LABELS[m] for m in s.compare)) if s.compare else "")
         row(None, "Drone motion", "compensated" if s.stabilise else "not compensated")
         if s.more_sections and s.discharge_enabled:
-            with_depths = sum(1 for sec in self._sections() if sec["bathymetry_csv"])
+            with_depths = sum(map(self._has_depths, self._sections()))
             row(None, "Discharge", "on", f"depths for {with_depths} of {len(self._sections())} sections")
         else:
             row(None, "Discharge", "on" if s.discharge_enabled else "off",
-                esc(Path(s.bathymetry_csv).name) if s.discharge_enabled and s.bathymetry_csv else "")
+                esc(self._bathymetry_rows()[0][1] or "") if s.discharge_enabled else "")
         if s.video_path:
             out = self._out_dir()
             row(None, "Results folder", esc(Path(out).name), esc(out) if out != Path(out).name else "")
@@ -947,11 +947,15 @@ class WizardModel:
         s.estimator, s.ia_size_m = cfg.stiv.estimator, cfg.lspiv.ia_size_m
         s.stabilise = cfg.stabilise.enabled
         if cfg.sections:
-            s.discharge_enabled = any(x["bathymetry_csv"] for x in self._sections())
+            s.discharge_enabled = any(map(self._has_depths, self._sections()))
         else:
             s.section_name = sec.name
-            s.discharge_enabled = bool(cfg.discharge.enabled and cfg.discharge.bathymetry_csv)
-            s.bathymetry_csv = cfg.discharge.bathymetry_csv
+            # Depths typed into the file are used rather than its CSV, as in a run.
+            if cfg.discharge.depths_m is not None:
+                s.section_extra = {"depths_m": list(cfg.discharge.depths_m)}
+            else:
+                s.bathymetry_csv = cfg.discharge.bathymetry_csv
+            s.discharge_enabled = cfg.discharge.enabled and self._has_depths(self._sections()[0])
         s.alpha, s.bank_coefficient = cfg.discharge.alpha, cfg.discharge.bank_coefficient
         s.loaded_out_dir = cfg.output.out_dir
         s.pdf_report = cfg.output.pdf_report
@@ -984,19 +988,25 @@ class WizardModel:
         from dataclasses import asdict
 
         s = self.state
-        shared = cfg.discharge.bathymetry_csv if cfg.discharge.enabled else None
+        d = cfg.discharge
+        shared_depths = d.depths_m if d.enabled else None
+        shared = d.bathymetry_csv if d.enabled and shared_depths is None else None
         entries = []
         for k, e in enumerate(cfg.sections):
             have_ends = e.start_px is not None and e.end_px is not None
             if not have_ends and k > 0:
                 continue
+            extra = {key: v for key, v in asdict(e).items()
+                     if v is not None and key not in self._MANAGED_SECTION_KEYS}
+            if shared_depths is not None and e.bathymetry_csv is None:
+                extra.setdefault("depths_m", list(shared_depths))
             entries.append({
                 "name": e.name,
                 "pts": ([tuple(map(float, e.start_px)), tuple(map(float, e.end_px))]
                         if have_ends else []),
-                "bathymetry_csv": e.bathymetry_csv or (None if e.depths_m is not None else shared),
-                "extra": {key: v for key, v in asdict(e).items()
-                          if v is not None and key not in self._MANAGED_SECTION_KEYS},
+                # Depths typed into the file are used rather than a CSV, as in a run.
+                "bathymetry_csv": None if "depths_m" in extra else e.bathymetry_csv or shared,
+                "extra": extra,
             })
         first, rest = entries[0], entries[1:]
         s.section_pts = first["pts"]
@@ -1451,17 +1461,29 @@ class WizardModel:
             self.state.more_sections[k - 1]["name"] = name
 
     def _set_bathymetry(self, k: int, path: Optional[str]) -> None:
-        """The depths of cross-section ``k`` (0 the first); None for none."""
+        """The depths of cross-section ``k`` (0 the first); None for none.
+
+        Either way they replace any depths a reopened survey listed for it.
+        """
+        self._sections()[k]["extra"].pop("depths_m", None)
         if k == 0:
             self.state.bathymetry_csv = path
         else:
             self.state.more_sections[k - 1]["bathymetry_csv"] = path
 
     def _bathymetry_rows(self) -> list[tuple[str, Optional[str]]]:
-        """Each cross-section and its depths file's name: ("1. name", file or None)."""
-        return [(f"{k + 1}. {sec['name']}",
-                 Path(sec["bathymetry_csv"]).name if sec["bathymetry_csv"] else None)
-                for k, sec in enumerate(self._sections())]
+        """Each cross-section and where its depths are from: ("1. name", source or None)."""
+        def source(sec: dict) -> Optional[str]:
+            if sec["bathymetry_csv"]:
+                return Path(sec["bathymetry_csv"]).name
+            return "depths listed in the survey file" if self._has_depths(sec) else None
+
+        return [(f"{k + 1}. {sec['name']}", source(sec)) for k, sec in enumerate(self._sections())]
+
+    @staticmethod
+    def _has_depths(sec: dict) -> bool:
+        """Whether a cross-section (of :meth:`_sections`) can give a discharge."""
+        return bool(sec["bathymetry_csv"] or sec["extra"].get("depths_m"))
 
     # ------------------------------------------------------------------ #
     # step 5 -- run
@@ -1519,11 +1541,17 @@ class WizardModel:
             # What a reopened survey gave each section that the wizard has no
             # control for: its own station count, downstream point, depths...
             for key, value in sec["extra"].items():
-                if key == "depths_m" and (not s.discharge_enabled or sec["bathymetry_csv"]):
+                if key == "depths_m" and not s.discharge_enabled:
                     continue
                 entry.setdefault(key, copy.deepcopy(value))
         if s.base_raw:
             raw = merge_survey(s.base_raw, raw)
+        # Several cross-sections have theirs in `sections`, above.  Set either
+        # way: a file's depths would be used in place of a CSV chosen here.
+        depths = secs[0]["extra"].get("depths_m") if sections is None else None
+        raw["discharge"]["depths_m"] = copy.deepcopy(depths)
+        if depths:
+            raw["discharge"]["enabled"] = s.discharge_enabled
         return Config.from_dict(raw)
 
     def _recap_rows(self, cfg: Config) -> list[tuple[str, str]]:
@@ -1550,7 +1578,7 @@ class WizardModel:
         else:
             section_row = ("Cross-section", f"{width_px * m:.1f} m ({width_px:.0f} px)")
         if s.discharge_enabled and len(secs) > 1:
-            n_q = sum(1 for sec in secs if sec["bathymetry_csv"])
+            n_q = sum(map(self._has_depths, secs))
             discharge_row = ("Discharge", f"on, at {n_q} of {len(secs)} cross-sections")
         else:
             discharge_row = ("Discharge", "on" if s.discharge_enabled else "off")

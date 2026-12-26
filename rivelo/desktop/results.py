@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from ..wizard_model import (
     RESULT_FIGURES,
@@ -217,13 +218,19 @@ def results_page(win: "MainWindow") -> QWidget:
         pdf_btn.setEnabled(False)
         note.set_notes([("info", "Writing the PDF report&hellip;")])
 
+        # The page may have been left, and its widgets deleted, by the time the
+        # report is written; coming back then offers to open it.
         def done(path) -> None:
+            if not isValid(page):
+                return
             pdf_btn.setEnabled(True)
             _pdf_label()
             note.set_notes([("ok", f"The PDF report is <code>{esc(Path(path).resolve())}</code>.")])
             _open(Path(path))
 
         def failed(exc) -> None:
+            if not isValid(page):
+                return
             pdf_btn.setEnabled(True)
             note.set_notes([("error", f"Could not write the PDF report: {esc(exc)}")])
 

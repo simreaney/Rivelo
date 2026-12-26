@@ -469,6 +469,7 @@ def cmd_init(args) -> int:
         header = _INIT_HEADER_SCALED.format(info=info, missing=missing,
                                             notes=_header_notes(sc) + ("#\n" if sc.notes else ""),
                                             **wording)
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(header + yaml_text(raw), encoding="utf-8")
     print(f"wrote {out}")
     _report_scale(sc)
@@ -497,6 +498,7 @@ def cmd_pick(args) -> int:
     info = probe(args.video)
     sc = _resolve_scale(args, args.video, args.time,
                         default_duration_s(info.duration_s, args.time))
+    out.parent.mkdir(parents=True, exist_ok=True)
     raw = build_config_interactively(
         args.video,
         out_dir=_default_out_dir(out),

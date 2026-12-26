@@ -23,6 +23,7 @@ import pytest
 import yaml
 
 from rivelo import cli
+from rivelo.analysis import run
 from rivelo.config import (
     Config,
     ConfigError,
@@ -32,6 +33,7 @@ from rivelo.config import (
     suggest_frame_step,
     survey_dict,
 )
+from rivelo.report import write_outputs
 from rivelo.synthetic import SyntheticRiver, make_config, render
 
 
@@ -187,6 +189,18 @@ class TestValidation:
         ("quality", {"median_filter_stations": -1}, "median_filter_stations"),
         ("quality", {"tan_phi_range": [8.0, 0.05]}, "tan_phi_range"),
         ("rectify", {"m_per_px": None, "altitude_m": 60.0}, "hfov_deg"),
+        ("rectify", {"m_per_px": None, "altitude_m": 60.0, "sensor_width_mm": 8.0,
+                     "focal_length_mm": 0}, "focal_length_mm"),
+        ("rectify", {"m_per_px": None, "altitude_m": 60.0, "sensor_width_mm": 0,
+                     "focal_length_mm": 8.0}, "sensor_width_mm"),
+        ("rectify", {"m_per_px": math.inf}, "m_per_px"),
+        ("video", {"start_s": -5}, "start_s"),
+        ("video", {"duration_s": 0}, "duration_s"),
+        ("stiv", {"search_line_length_m": math.inf}, "search_line_length_m"),
+        ("stabilise", {"max_features": -1}, "max_features"),
+        ("stabilise", {"quality_level": 0}, "quality_level"),
+        ("stabilise", {"min_distance_px": -1}, "min_distance_px"),
+        ("stabilise", {"max_reprojection_px": 0}, "max_reprojection_px"),
     ])
     def test_rejected(self, section, values, match):
         with pytest.raises(ConfigError, match=match):
@@ -324,6 +338,29 @@ class TestCli:
         raw["section"].update(start_px=[160, 50], end_px=[160, 150])
         out.write_text(yaml.safe_dump(raw))
         assert Config.from_yaml(out).video.path == str(clip.resolve())
+
+    def test_init_makes_the_folder_it_writes_to(self, clip, tmp_path):
+        out = tmp_path / "new" / "configs" / "survey.yaml"
+        assert cli.main(["init", str(clip), "-o", str(out)]) == 0
+        assert out.is_file()
+
+    def test_config_used_runs_again_from_the_results_folder(self, clip, tmp_path, monkeypatch):
+        """Built with paths relative to the shell, saved into another folder."""
+        monkeypatch.chdir(tmp_path)
+        shutil.copy(clip, tmp_path / "river.mp4")
+        raw = make_config(tiny_river(), "river.mp4", "out", n_stations=5)
+        raw["output"].update(save_diagnostics=False, save_sti_images=False)
+        cfg = Config.from_dict(raw)
+        write_outputs(run(cfg, progress=False), cfg)
+        again = Config.from_yaml(tmp_path / "out" / "config_used.yaml")
+        assert again.video.path == str((tmp_path / "river.mp4").resolve())
+        assert again.output.out_dir == str((tmp_path / "out").resolve())
+        assert cfg.video.path == "river.mp4"                # the caller's is left alone
+
+    def test_the_demo_range_covers_a_fast_river(self):
+        def upper(v):
+            return make_config(tiny_river(v_max_ms=v), "x.mp4", "out")["stiv"]["velocity_range_ms"][1]
+        assert upper(1.2) == 4.0 and upper(5.0) > 5.0
 
     def test_init_refuses_to_overwrite_without_force(self, clip, tmp_path, capsys):
         out = tmp_path / "survey.yaml"
@@ -632,6 +669,32 @@ class TestWizard:
         path = tmp_path / "config_used.yaml"
         Config.from_dict(raw).dump_yaml(path)
         return path
+
+    def test_reopening_a_survey_keeps_depths_listed_in_it(self, nb, clip, tmp_path):
+        import ipywidgets as W
+
+        raw = yaml.safe_load(self._survey(clip, tmp_path).read_text())
+        raw["discharge"].update(enabled=True, depths_m=[1.0] * 9)
+        path = tmp_path / "depths.yaml"
+        path.write_text(yaml.safe_dump(raw))
+        wz = nb.Wizard()
+        wz._reopen_survey(str(path), W.HTML())
+        assert wz.step == 4 and wz.state.discharge_enabled
+        assert wz._build_config().to_dict() == Config.from_yaml(path).to_dict()
+        wz._build_step3()
+
+        # Off and on again, they are still there.
+        wz.state.discharge_enabled = False
+        assert not wz._build_config().discharge.enabled
+        wz.state.discharge_enabled = True
+        assert wz._build_config().discharge.depths_m == [1.0] * 9
+
+        # A CSV chosen in the wizard replaces them, rather than being ignored.
+        bed = tmp_path / "bed.csv"
+        bed.write_text("distance_m,depth_m\n0,0\n1,1\n3,0\n")
+        wz._set_bathymetry(0, str(bed))
+        d = wz._build_config().discharge
+        assert d.enabled and d.depths_m is None and d.bathymetry_csv == str(bed)
 
     def test_reopening_a_saved_survey_round_trips(self, nb, clip, tmp_path):
         import ipywidgets as W

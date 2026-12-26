@@ -253,7 +253,8 @@ def make_config(cfg: SyntheticRiver, video_path: str | Path, out_dir: str | Path
         "stiv": {
             "search_line_length_m": 3.0,
             "window_px": 31,
-            "velocity_range_ms": [-0.5, 4.0],
+            # Room above the fastest water rendered, however fast that is.
+            "velocity_range_ms": [-0.5, max(4.0, 1.5 * cfg.v_max_ms)],
         },
         "output": {"out_dir": str(out_dir)},
     }

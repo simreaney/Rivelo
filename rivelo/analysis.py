@@ -528,16 +528,13 @@ def run_survey(cfg: Config, progress: Progress = True) -> SurveyResult:
 
     # An STI shorter than the analysis window fails at every station, and
     # used to be reported as a texture or velocity-range problem afterwards.
-    need = orientation.min_sti_size(
-        cfg.stiv.window_px, cfg.stiv.window_type, cfg.stiv.gradient_order
-    )
+    need, needed_by, smaller = _min_sti_size(cfg)
     if use_stiv and source.n_frames is not None and source.n_frames < need:
         raise ConfigError(
             f"the clip gives only {source.n_frames} STI rows (frames left after "
-            f"video.start_s, duration_s and frame_step: {source.step}), but a "
-            f"{cfg.stiv.window_px} px {cfg.stiv.window_type} window needs at least "
-            f"{need}; use a longer video.duration_s, a smaller video.frame_step, or "
-            f"a smaller stiv.window_px"
+            f"video.start_s, duration_s and frame_step: {source.step}), but "
+            f"{needed_by} needs at least {need}; use "
+            + _either("a longer video.duration_s", "a smaller video.frame_step", *smaller)
         )
 
     geoms = [geometry.build_section(c, source.shape) for c in configs]
@@ -559,16 +556,16 @@ def run_survey(cfg: Config, progress: Progress = True) -> SurveyResult:
             if narrow and len(narrow) == len(geom.search_lines):
                 raise ConfigError(_named(c,
                     f"the search lines have only {min(sl.n_samples for sl in geom.search_lines)} "
-                    f"samples, but a {c.stiv.window_px} px {c.stiv.window_type} window "
-                    f"needs at least {need}; lengthen stiv.search_line_length_m, raise "
-                    f"stiv.n_samples, or use a smaller stiv.window_px"
+                    f"samples, but {needed_by} needs at least {need}; "
+                    + _either("lengthen stiv.search_line_length_m", "raise stiv.n_samples",
+                              *(f"use {x}" for x in smaller))
                 ))
             if narrow:
                 w.append(
-                    f"{len(narrow)} search line(s) have fewer than the {need} samples a "
-                    f"{c.stiv.window_px} px window needs (stations {narrow[:5]}"
-                    f"{'...' if len(narrow) > 5 else ''}) and will fail; lengthen "
-                    f"stiv.search_line_length_m or use a smaller stiv.window_px"
+                    f"{len(narrow)} search line(s) have fewer than the {need} samples "
+                    f"{needed_by} needs (stations {narrow[:5]}"
+                    f"{'...' if len(narrow) > 5 else ''}) and will fail; "
+                    + _either("lengthen stiv.search_line_length_m", *(f"use {x}" for x in smaller))
                 )
             outside = geometry.check_lines_in_frame(geom, source.shape)
             if outside:
@@ -650,6 +647,7 @@ def run_survey(cfg: Config, progress: Progress = True) -> SurveyResult:
             for st in runs["stiv"]:
                 for name in ("velocity_ms", "velocity_raw_ms", "phi_rad", "tan_phi"):
                     setattr(st, name, -getattr(st, name))
+            estimates = [None if e is None else _mirrored(e) for e in estimates]
             notes["stiv"].append(
                 f"STIV and {METHOD_LABELS[primary]} disagree about which way the water "
                 f"flows, so STIV's velocities, reported along {METHOD_LABELS[primary]}'s "
@@ -1263,17 +1261,15 @@ def _quality_control(cfg: Config, stations: list[StationResult], warnings: list[
 
     # A clip or a search line too small for the window fails every station it
     # touches, and is not a texture or velocity-range problem: say so plainly.
-    need = orientation.min_sti_size(
-        cfg.stiv.window_px, cfg.stiv.window_type, cfg.stiv.gradient_order
-    )
+    need, needed_by, smaller = _min_sti_size(cfg)
     too_small = [s for s in stations if "sti_too_small" in s.flags]
     if too_small:
         warnings.append(
             f"{len(too_small)} of {len(stations)} stations produced a space-time "
-            f"image too small for the {cfg.stiv.window_px} px {cfg.stiv.window_type} "
-            f"window, which needs at least {need} rows (frames) and {need} columns "
-            f"(samples); use more frames (video.duration_s, video.frame_step), "
-            f"longer search lines, or a smaller stiv.window_px"
+            f"image too small for {needed_by}, which needs at least {need} rows "
+            f"(frames) and {need} columns (samples); use "
+            + _either("more frames (video.duration_s, video.frame_step)",
+                      "longer search lines", *smaller)
         )
 
     n_bad = sum(1 for s in stations if s.failed and "sti_too_small" not in s.flags)
@@ -1291,6 +1287,9 @@ def _quality_control(cfg: Config, stations: list[StationResult], warnings: list[
             check = ("that the water surface has visible texture, that "
                      "stiv.velocity_range_ms brackets the true velocity, and that the "
                      "search lines are parallel to the flow")
+            if cfg.stiv.estimator == "fft":
+                check += (". The Fourier estimator also needs a clip of several seconds: use a "
+                          "longer video.duration_s, or stiv.estimator: eq14")
         warnings.append(
             f"{n_bad} of {len(stations)} stations failed quality control; check {check}"
         )
@@ -1378,6 +1377,36 @@ def _reverse_advice(flow: FlowConfig) -> str:
     return advice
 
 
+def _min_sti_size(cfg: Config) -> tuple[int, str, list[str]]:
+    """The fewest rows and columns an STI may have.
+
+    Also what needs them, and the settings that would lower the number, to
+    say so.  The structure tensor has to fit its window in; the Fourier
+    estimator uses no window, only a spectrum of a few bins each way.
+    """
+    s = cfg.stiv
+    if s.estimator == "fft":
+        return orientation.MIN_SPECTRAL_SIZE, "the Fourier spectrum (stiv.estimator: fft)", []
+    return (orientation.min_sti_size(s.window_px, s.window_type, s.gradient_order),
+            f"the {s.window_px} px {s.window_type} window", ["a smaller stiv.window_px"])
+
+
+def _either(*options: str) -> str:
+    """The options as prose: "a", "a or b", "a, b, or c"."""
+    if len(options) < 3:
+        return " or ".join(options)
+    return ", ".join(options[:-1]) + f", or {options[-1]}"
+
+
+def _mirrored(est: AngleEstimate) -> AngleEstimate:
+    """``est`` as it would be with the search line pointing the other way."""
+    return replace(
+        est, phi=-est.phi, tan_phi=-est.tan_phi,
+        hist=est.hist[::-1], bin_centres=-est.bin_centres[::-1],
+        phi_min=-est.phi_max, phi_max=-est.phi_min,
+    )
+
+
 def _direction_check(
     cfg: Config,
     stations: list[StationResult],
@@ -1456,11 +1485,7 @@ def _direction_check(
         _apply_estimate(st, s, est, negate=True)
         # Kept mirrored too, so the STI detail figure draws the angle, the
         # histogram and the search range of the velocity the station reports.
-        estimates[st.index] = replace(
-            est, phi=-est.phi, tan_phi=-est.tan_phi,
-            hist=est.hist[::-1], bin_centres=-est.bin_centres[::-1],
-            phi_min=-est.phi_max, phi_max=-est.phi_min,
-        )
+        estimates[st.index] = _mirrored(est)
 
     warnings.append(
         f"{msg}; the search range was mirrored and the stations re-analysed "

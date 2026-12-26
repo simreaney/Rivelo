@@ -396,9 +396,9 @@ def settings_page(win: "MainWindow") -> QWidget:
 
     def _bathy_note() -> None:
         if not multi:
-            bathy_note.setText(f"<span>Using <code>{esc(s.bathymetry_csv)}</code></span>"
-                               if s.bathymetry_csv else "")
-            bathy_note.setVisible(bool(s.bathymetry_csv))
+            using = s.bathymetry_csv or model._bathymetry_rows()[0][1]
+            bathy_note.setText(f"<span>Using <code>{esc(using)}</code></span>" if using else "")
+            bathy_note.setVisible(bool(using))
             return
         rows = "".join(
             f"<tr><td style='padding-right:14px'>{esc(label)}</td><td>"

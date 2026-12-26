@@ -128,7 +128,6 @@ def detect_water(
         return _failed("the clip is too short after the start time to see the water move")
 
     ref = frames[0]
-    h, w = ref.shape
     a = np.asarray(section_px[0], float) * scale
     b = np.asarray(section_px[1], float) * scale
     if float(np.linalg.norm(b - a)) < 4:
@@ -170,8 +169,7 @@ def detect_water(
 
     # -- keep what crosses the section, as one outline ------------------ #
     _, labels = cv2.connectedComponents(m.region.astype(np.uint8))
-    hit = {int(labels[int(round(y)), int(round(x))]) for x, y in water_pts
-           if 0 <= x < w and 0 <= y < h}
+    hit = set(_sample(labels, water_pts).tolist())
     hit.discard(0)
     if not hit:
         return _failed("no moving region crosses the cross-section", **stats)

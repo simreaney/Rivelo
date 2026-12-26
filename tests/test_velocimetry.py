@@ -365,6 +365,28 @@ class TestEndToEnd:
         assert np.nanmedian([s.velocity_ms for s in r.comparisons["stiv"]]) > 0.5
         assert not any("disagree" in w for w in r.warnings)
 
+    def test_stiv_reported_along_the_other_methods_direction(self, river_clip, monkeypatch):
+        """Its estimates are mirrored with its velocities, or the figure disagrees."""
+        monkeypatch.setattr("rivelo.analysis._vector_direction", lambda *a, **k: True)
+        r = _run(river_clip, "disagree", velocimetry={"method": "lspiv", "compare": ["stiv"]})
+        assert any("disagree about which way" in w for w in r.warnings)
+        checked = 0
+        for st, est in zip(r.stations_for("stiv"), r.estimates):
+            if not st.failed:                   # those keep an interpolated angle
+                assert est.phi == pytest.approx(st.phi_rad) and st.phi_rad < 0
+                assert est.phi_min <= est.phi <= est.phi_max
+                assert np.all(np.diff(est.bin_centres) > 0)
+                checked += 1
+        assert checked
+
+    def test_fft_is_not_held_to_the_tensor_window(self, river_clip):
+        """The Fourier estimator has no window, so its size cannot refuse a clip."""
+        small = _run(river_clip, "fft-31", stiv={"estimator": "fft", "window_px": 31})
+        large = _run(river_clip, "fft-huge", stiv={"estimator": "fft", "window_px": 301})
+        np.testing.assert_array_equal(small.velocities, large.velocities)
+        with pytest.raises(ConfigError, match="301 px box window.*smaller stiv.window_px"):
+            _run(river_clip, "eq14-huge", stiv={"window_px": 301})
+
     def test_survey_of_two_sections(self, river_clip):
         survey = _run(river_clip, "multi", multi=True,
                       velocimetry={"method": "ptv", "compare": ["lspiv"]})

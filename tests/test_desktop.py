@@ -257,3 +257,36 @@ def test_self_test(tmp_path):
                        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
     assert r.returncode == 0, r.stdout + r.stderr
     assert "self-test: OK" in r.stdout
+
+
+def test_leaving_the_results_while_the_pdf_is_written(win, app, clip, tmp_path, monkeypatch):
+    """The page's buttons are gone by the time the report is done."""
+    from PySide6.QtCore import QEventLoop, QTimer
+
+    from rivelo.desktop import results
+
+    errors = []
+    monkeypatch.setattr(sys, "excepthook", lambda *exc: errors.append(exc))
+    monkeypatch.setattr(results.QDesktopServices, "openUrl", lambda url: True)
+    s = win.model.state
+    win.load_video(str(clip))
+    s.m_per_px, s.pdf_report = 0.02, False
+    s.section_pts, s.downstream_pts = [(160.0, 50.0), (160.0, 150.0)], [(300.0, 100.0)]
+    win.model._pick_stage = len(win.model._PICK_STAGES)
+    win.model.step = win.model._furthest = 4
+    win.refresh()
+    win.run_analysis()
+    wait(app, lambda: win._analysis is None, 300)
+    assert win.model.step == 5, win._error.texts()
+
+    win._scroll.widget().buttons["pdf"].click()
+    win.back()
+    # Qt deletes the page's widgets only from an event loop of its own.
+    loop, timer = QEventLoop(), QTimer()
+    timer.timeout.connect(lambda: None if win._jobs else loop.quit())
+    timer.start(20)
+    QTimer.singleShot(120_000, loop.quit)
+    loop.exec()
+    timer.stop()
+    assert not win._jobs and not errors
+    assert (tmp_path / "out" / "report.pdf").is_file()

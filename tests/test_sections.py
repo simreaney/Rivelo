@@ -533,6 +533,26 @@ class TestWizard:
         cfg = wz._build_config()
         assert cfg.sections is None and cfg.section.start_px == [160.0, 70.0]
 
+    @pytest.mark.parametrize("shared", [False, True])
+    def test_reopening_keeps_listed_depths(self, nb, clip, tmp_path, shared):
+        import ipywidgets as W
+
+        river, video = clip
+        raw = survey_raw(river, video, tmp_path / "results",
+                         **({} if shared else {"s1": {"depths_m": DEPTHS}}))
+        if shared:
+            raw["discharge"] = {"enabled": True, "depths_m": DEPTHS}
+        path = tmp_path / "survey.yaml"
+        path.write_text(yaml_text(raw))
+        want = [(c.discharge.enabled, c.discharge.depths_m)
+                for c in Config.from_yaml(path).section_configs()]
+        wz = nb.Wizard()
+        wz._reopen_survey(str(path), W.HTML())
+        got = [(c.discharge.enabled, c.discharge.depths_m)
+               for c in wz._build_config().section_configs()]
+        assert got == want == [(shared, DEPTHS if shared else None), (True, DEPTHS)]
+        assert f"depths for {2 if shared else 1} of 2" in wz._summary_html()
+
     def test_a_one_section_survey_can_grow(self, nb, clip, tmp_path):
         import ipywidgets as W
 

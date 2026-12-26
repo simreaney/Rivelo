@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 import pytest
 
+from rivelo import watermask
 from rivelo.config import Config, survey_dict
 from rivelo.synthetic import SyntheticRiver, render
 from rivelo.watermask import detect_water
@@ -80,3 +81,15 @@ def test_outline_is_a_valid_water_mask(drifting):
                       water_mask_px=[det.polygon_px])
     cfg = Config.from_dict(raw)
     assert len(cfg.stabilise.water_mask_px[0]) == len(det.polygon_px) <= 48
+
+
+def test_a_section_along_the_frame_edge(monkeypatch):
+    """Points that round to just past the last column are outside, not an error."""
+    frame = np.zeros((540, 960), np.uint8)
+    motion = watermask._Motion(
+        mag=np.ones(frame.shape), flow=np.zeros((*frame.shape, 2)), water_level=1.0,
+        bank_level=0.1, threshold=0.5, region=np.ones(frame.shape, bool), n_used=2)
+    monkeypatch.setattr(watermask, "_read_frames", lambda *a, **k: ([frame] * 3, 0.25))
+    monkeypatch.setattr(watermask, "_measure", lambda *a, **k: motion)
+    det = watermask.detect_water("clip.mp4", 0.0, [(3836, 400), (3839.4, 1800)])
+    assert det.polygon_px
