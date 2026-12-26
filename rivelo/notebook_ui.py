@@ -1021,8 +1021,9 @@ class Wizard(WizardModel):
 
         def _bathy_note():
             if not multi:
-                bathy_note.value = (f"<div class='rivelo-help'>Using <code>{_esc(s.bathymetry_csv)}</code></div>"
-                                    if s.bathymetry_csv else "")
+                using = s.bathymetry_csv or self._bathymetry_rows()[0][1]
+                bathy_note.value = (f"<div class='rivelo-help'>Using <code>{_esc(using)}</code></div>"
+                                    if using else "")
                 return
             rows = "".join(
                 f"<tr><td>{_esc(label)}</td><td>"

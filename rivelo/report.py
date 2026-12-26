@@ -246,6 +246,18 @@ def write_survey_outputs(survey: SurveyResult, cfg: Config) -> Path:
     return out
 
 
+def _dump_config(cfg: Config, path: Path) -> None:
+    """Save ``cfg`` so that it can be run again from the results folder.
+
+    A config file's relative paths are read relative to its own folder, but
+    those of the config in hand (from ``--out-dir``, or a config built in
+    code) are relative to the working directory, so they are saved absolute.
+    """
+    used = copy.deepcopy(cfg)
+    used.resolve_paths(Path.cwd())
+    used.dump_yaml(path)
+
+
 def _write_survey_files(survey: SurveyResult, cfg: Config, out: Path, written: list[Path]) -> None:
     from . import plotting
 
@@ -255,7 +267,7 @@ def _write_survey_files(survey: SurveyResult, cfg: Config, out: Path, written: l
 
     survey.to_frame().to_csv(_done(out / "sections.csv"), index=False)
     _done(out / "report.txt").write_text(survey.summary() + "\n", encoding="utf-8")
-    cfg.dump_yaml(_done(out / "config_used.yaml"))
+    _dump_config(cfg, _done(out / "config_used.yaml"))
 
     first = survey.results[0]
     summary = {
@@ -309,7 +321,7 @@ def _write_all(result: RiveloResult, cfg: Config, out: Path, written: list[Path]
         result.discharge.to_frame().to_csv(_done(out / "discharge_panels.csv"), index=False)
 
     _done(out / "report.txt").write_text(result.summary() + "\n", encoding="utf-8")
-    cfg.dump_yaml(_done(out / "config_used.yaml"))
+    _dump_config(cfg, _done(out / "config_used.yaml"))
 
     summary = _summary_dict(result, cfg)
     # allow_nan=False: a bare NaN is not JSON, and strict parsers reject the

@@ -620,6 +620,12 @@ class Config:
 
         if not v.path:
             raise ConfigError("video.path is required")
+        if not 0.0 <= v.start_s < math.inf:
+            raise ConfigError("video.start_s must be >= 0 seconds")
+        if v.duration_s is not None and not 0.0 < v.duration_s < math.inf:
+            raise ConfigError(
+                "video.duration_s must be > 0 seconds, or null for the rest of the video"
+            )
         if v.frame_step < 1:
             raise ConfigError("video.frame_step must be >= 1")
         # Both of these are silently ignored by the frame reader when zero,
@@ -654,7 +660,7 @@ class Config:
                 _check_len(p, 2, f"rectify.gcp_px[{i}]")
                 _check_len(w, 2, f"rectify.gcp_world[{i}]")
         elif r.m_per_px is not None:
-            if not r.m_per_px > 0:
+            if not 0.0 < r.m_per_px < math.inf:
                 raise ConfigError("rectify.m_per_px must be > 0")
         elif r.altitude_m is None:
             raise ConfigError(
@@ -663,7 +669,7 @@ class Config:
                 "(sensor_width_mm and focal_length_mm)"
             )
         else:
-            if not r.altitude_m > 0:
+            if not 0.0 < r.altitude_m < math.inf:
                 raise ConfigError("rectify.altitude_m must be > 0")
             has_lens = r.sensor_width_mm is not None and r.focal_length_mm is not None
             if r.hfov_deg is None and not has_lens:
@@ -673,6 +679,10 @@ class Config:
                 )
             if r.hfov_deg is not None and not 0.0 < r.hfov_deg < 180.0:
                 raise ConfigError("rectify.hfov_deg must be in (0, 180) degrees")
+            if r.hfov_deg is None:
+                for name in ("sensor_width_mm", "focal_length_mm"):
+                    if not 0.0 < getattr(r, name) < math.inf:
+                        raise ConfigError(f"rectify.{name} must be > 0")
 
         if s.start_px is None or s.end_px is None:
             raise ConfigError(
@@ -698,7 +708,7 @@ class Config:
             if getattr(fl, name) is not None:
                 _check_len(getattr(fl, name), 2, f"flow.{name}")
 
-        if st.search_line_length_m <= 0:
+        if not 0.0 < st.search_line_length_m < math.inf:
             raise ConfigError("stiv.search_line_length_m must be > 0")
         if st.n_samples is not None and st.n_samples < 16:
             raise ConfigError("stiv.n_samples must be >= 16, or null for one per image pixel")
@@ -735,6 +745,14 @@ class Config:
         stab = self.stabilise
         if stab.model not in {"similarity", "affine", "homography"}:
             raise ConfigError("stabilise.model must be 'similarity', 'affine' or 'homography'")
+        if stab.max_features < 0:
+            raise ConfigError("stabilise.max_features must be >= 1, or 0 for no limit")
+        if not 0.0 < stab.quality_level < 1.0:
+            raise ConfigError("stabilise.quality_level must be in (0, 1)")
+        if stab.min_distance_px < 0:
+            raise ConfigError("stabilise.min_distance_px must be >= 0")
+        if not stab.max_reprojection_px > 0:
+            raise ConfigError("stabilise.max_reprojection_px must be > 0")
         for name in ("static_mask_px", "water_mask_px"):
             polys = getattr(stab, name)
             if name == "water_mask_px" and is_auto_water_mask(polys):
