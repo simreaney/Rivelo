@@ -18,6 +18,8 @@ desktop app or an iPhone.
 - [Getting good numbers](#getting-good-numbers)
 - [Documentation](#documentation)
 
+**En français :** [Guide de l'utilisateur](docs/guide-utilisateur-fr.md)
+
 ---
 
 ## The velocity methods
@@ -208,6 +210,7 @@ read the quality flags. For choosing and setting up a drone, see
 | [Notebook wizard](docs/notebook.md) | opening it in Colab or Jupyter, the six steps |
 | [Desktop app](docs/desktop-app.md) | installing on Windows, macOS or Linux, the six steps, building it |
 | [iPhone app](docs/iphone-app.md) | what you need, a survey screen by screen, how the LiDAR scale works, exports |
+| [Guide de l'utilisateur (French)](docs/guide-utilisateur-fr.md) | the user guide in French: install, the six steps, command line, iPhone, discharge, reading the results, a glossary |
 | [Drone recommendations](droneRecommendations.md) | frame rate, resolution, compression, hover precision, a field checklist |
 | [iPhone app: technical](ios/README.md), [deploying](ios/DEPLOYING.md), [testing](ios/TESTING.md) | the app's internals, putting it on a phone, its tests and field checks |
 
